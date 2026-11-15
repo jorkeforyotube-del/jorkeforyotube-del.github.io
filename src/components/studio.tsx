@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import Image from "next/image"
+import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -288,7 +289,12 @@ export function Studio() {
           <h1 className="mt-1 text-4xl text-white sm:text-5xl">명령 콘솔</h1>
           <p className="mt-2 max-w-xl text-sm text-[#d6d6d6]">디스크, W-엔진, 돌파를 고르면 ctl 명령이 바로 나옵니다.</p>
         </div>
-        <Badge>오프라인 · 명령만 생성</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/card" className="inline-flex h-8 items-center border-2 border-[#f4ee2a] bg-black px-2.5 text-sm font-bold text-white hover:bg-[#f4ee2a] hover:text-black">
+            재료 카드
+          </Link>
+          <Badge>오프라인 · 명령만 생성</Badge>
+        </div>
       </header>
 
       <main className="mx-auto grid max-w-[1300px] gap-6 px-4 py-7 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] lg:px-7">
