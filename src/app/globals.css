@@ -127,9 +127,19 @@
   html {
     @apply font-sans;
   }
-  h1, h2, h3 {
-    font-family: var(--font-display), "Black Han Sans", sans-serif;
+  h1 {
+    font-family: var(--font-display), sans-serif;
+    font-weight: 400;
+    font-synthesis: none;
     letter-spacing: 0.02em;
+  }
+  h2, h3 {
+    font-family: var(--font-sans-kr), "WenQuanYi Micro Hei", sans-serif;
+    font-weight: 500;
+    font-synthesis: none;
+    letter-spacing: 0;
+    text-shadow: none;
+    -webkit-font-smoothing: auto;
   }
 }
 
@@ -179,9 +189,12 @@
   min-height: 7rem;
   border: 2px solid #f4ee2a;
   background: #070707;
-  color: #f4ee2a;
+  color: #f5f5f5;
   padding: 1rem;
   font-size: 0.875rem;
+  font-weight: 400;
+  font-synthesis: none;
+  text-shadow: none;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

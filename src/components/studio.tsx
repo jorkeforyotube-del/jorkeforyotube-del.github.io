@@ -186,7 +186,7 @@ export function Studio() {
       <main className="mx-auto grid max-w-[1300px] gap-6 px-4 py-7 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] lg:px-7">
         <section className="space-y-5">
           <article className="zzz-panel py-5 pr-5 pl-7">
-            <h2 className="mb-4 text-lg font-semibold">01 / 공통 설정</h2>
+            <h2 className="mb-4 text-lg font-medium">01 / 공통 설정</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="플레이어 UID">
                 <Input value={uid} inputMode="numeric" onChange={(event) => setUid(event.target.value)} />
@@ -224,7 +224,7 @@ export function Studio() {
 
             {tab === "disk" ? (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold">디스크 만들기</h2>
+                <h2 className="text-lg font-medium">디스크 만들기</h2>
                 <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                   <Field label="세트 검색">
                     <Input
@@ -323,7 +323,7 @@ export function Studio() {
                 <Field label="주옵션 수치 (자동)" hint={mainView.note}>
                   <Input value={mainView.display} readOnly />
                 </Field>
-                <h3 className="text-sm font-semibold">부옵션 <span className="font-normal text-muted-foreground">최대 4개 · 미사용 선택 가능</span></h3>
+                <h3 className="text-sm font-medium">부옵션 <span className="font-normal text-muted-foreground">최대 4개 · 미사용 선택 가능</span></h3>
                 {subs.map((sub, i) => {
                   const view = sub.index >= 0 ? formatSub(sub.index, Number(sub.adds) || 0) : null
                   return (
@@ -387,7 +387,7 @@ export function Studio() {
 
             {tab === "weapon" ? (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold">W-엔진 만들기</h2>
+                <h2 className="text-lg font-medium">W-엔진 만들기</h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   전용 캐릭터는 가챠베이스의 Exclusive 표기와 같은 게임 데이터입니다. 목록은 <code>src/data/weapons.ts</code>에 있습니다.
                 </p>
@@ -433,7 +433,7 @@ export function Studio() {
 
             {tab === "talent" ? (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold">돌파 인자 설정</h2>
+                <h2 className="text-lg font-medium">돌파 인자 설정</h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   초상을 누르면 캐릭터 ID가 들어갑니다. 목록은 <code>src/data/agents.ts</code>에 있습니다.
                 </p>
@@ -485,7 +485,7 @@ export function Studio() {
 
             {tab === "random" ? (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold">랜덤 디스크 생성</h2>
+                <h2 className="text-lg font-medium">랜덤 디스크 생성</h2>
                 <Field label="생성 수량">
                   <Input value={amount} inputMode="numeric" onChange={(event) => setAmount(event.target.value)} />
                 </Field>
@@ -497,7 +497,7 @@ export function Studio() {
           </article>
 
           <article className="zzz-panel py-5 pr-5 pl-7">
-            <h2 className="mb-2 text-lg font-semibold">주옵션 자동 설정 / 검증 범위</h2>
+            <h2 className="mb-2 text-lg font-medium">주옵션 자동 설정 / 검증 범위</h2>
             <p className="text-xs leading-relaxed text-muted-foreground">
               주옵션 수치를 직접 입력하지 않고 종류와 레벨만 선택합니다. S등급 기본값과 Lv.15 최종값은 공개 위키에서 확인했습니다. Lv.1~14는 선형 보간 참고값입니다.
             </p>
@@ -539,7 +539,7 @@ export function Studio() {
           <div className="space-y-5">
             <article className="zzz-panel py-5 pr-5 pl-7">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">02 / 명령어 미리보기</h2>
+                <h2 className="text-lg font-medium">02 / 명령어 미리보기</h2>
                 <Badge variant="secondary">{built.kind}</Badge>
               </div>
               <pre className="zzz-code">
@@ -571,7 +571,7 @@ export function Studio() {
             </article>
 
             <article className="zzz-panel py-5 pr-5 pl-7">
-              <h2 className="text-lg font-semibold">03 / 일괄 명령어 <span className="text-sm font-normal text-muted-foreground">{queue.length}개</span></h2>
+              <h2 className="text-lg font-medium">03 / 일괄 명령어 <span className="text-sm font-normal text-muted-foreground">{queue.length}개</span></h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 여러 캐릭터·장비의 명령어를 모아 복사하거나 TXT로 내려받으세요. 이 페이지를 닫으면 목록은 사라집니다.
               </p>
@@ -582,7 +582,7 @@ export function Studio() {
                   queue.map((item, index) => (
                     <div key={`${item.command}-${index}`} className="border border-[#3a3a3a] bg-black p-3">
                       <p className="text-sm font-semibold">{String(index + 1).padStart(2, "0")} / {item.title}</p>
-                      <code className="mt-2 block break-all text-[11px] leading-relaxed text-primary/90">{item.command}</code>
+                      <code className="mt-2 block break-all text-[13px] font-normal leading-relaxed text-[#f5f5f5]">{item.command}</code>
                       <div className="mt-2 flex gap-2">
                         <Button type="button" size="sm" variant="outline" onClick={() => copy(item.command)}>복사</Button>
                         <Button
