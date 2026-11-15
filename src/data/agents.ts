@@ -4,6 +4,7 @@
  * 전용 캐릭터(exclusiveId)는 가챠베이스 W-Engine 페이지의 "OO Exclusive"와
  * 같은 게임 데이터 필드다. 이름이 비어 있으면 범용 엔진이다.
  * 한국어 이름은 공식 텍스트맵, 아이콘은 public/wengines · public/agents.
+ * beta 항목(카프카 1651, 로빈 1661, 선브링어 1601)은 가챠베이스 베타 목록이다.
  * 항목을 고치거나 빼려면 이 배열을 직접 수정하면 화면에 바로 반영된다.
  */
 
@@ -18,9 +19,37 @@ export type Agent = {
   elements: string[];
   weaponId: number | null;
   image: string;
+  /** 공식 텍스트맵에 없고 가챠베이스 베타 목록에서 가져온 항목 */
+  beta?: boolean;
 }
 
 export const agents: Agent[] = [
+  {
+    id: 1661,
+    name: "로빈",
+    fullName: "로빈",
+    en: "Robin",
+    rank: "S",
+    specialty: "방어",
+    specialtyKey: "Defense",
+    elements: ["에테르"],
+    weaponId: 14166,
+    image: "/agents/robin.webp",
+    beta: true,
+  },
+  {
+    id: 1651,
+    name: "카프카",
+    fullName: "카프카",
+    en: "Kafka",
+    rank: "S",
+    specialty: "이상",
+    specialtyKey: "Anomaly",
+    elements: ["전기"],
+    weaponId: 14165,
+    image: "/agents/kafka.webp",
+    beta: true,
+  },
   {
     id: 1641,
     name: "피닉스",
@@ -68,6 +97,19 @@ export const agents: Agent[] = [
     elements: ["전기"],
     weaponId: 14161,
     image: "/agents/IconRole1611.webp",
+  },
+  {
+    id: 1601,
+    name: "선브링어",
+    fullName: "태양을 가져온 자",
+    en: "Sunbringer",
+    rank: "S",
+    specialty: "단조",
+    specialtyKey: "Armorer",
+    elements: ["창세 화염"],
+    weaponId: 14160,
+    image: "/agents/sunbringer.webp",
+    beta: true,
   },
   {
     id: 1591,

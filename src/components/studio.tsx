@@ -164,8 +164,10 @@ export function Studio() {
   const filteredSets = diskSets.filter((set) => {
     const q = setQuery.trim().toLowerCase()
     if (!q) return true
-    return `${set.id} ${set.name}`.toLowerCase().includes(q) || String(set.id) === setId
+    return `${set.id} ${set.name} ${set.alias ?? ""} ${set.twoPiece} ${set.fourPiece}`.toLowerCase().includes(q)
+      || String(set.id) === setId
   })
+  const selectedSet = diskSets.find((set) => String(set.id) === setId) ?? diskSets[0]
   const mainView = formatMain(mainIndex, Number(diskLevel) || 0)
   const subStats = diskStats
     .map((stat, index) => ({ stat, index }))
@@ -235,13 +237,51 @@ export function Studio() {
                   </Field>
                   <Button type="button" variant="outline" onClick={() => setSetQuery("")}>필터 초기화</Button>
                 </div>
-                <Field label="세트">
-                  <select className={selectClass} value={setId} onChange={(event) => setSetId(event.target.value)}>
-                    {filteredSets.map((set) => (
-                      <option key={set.id} value={set.id}>{set.id} · {set.name}</option>
-                    ))}
-                  </select>
-                </Field>
+                <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+                  {filteredSets.length === 0 ? (
+                    <p className="col-span-full rounded-xl border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
+                      조건에 맞는 세트가 없습니다.
+                    </p>
+                  ) : (
+                    filteredSets.map((set) => {
+                      const selected = String(set.id) === setId
+                      return (
+                        <button
+                          key={set.id}
+                          type="button"
+                          onClick={() => setSetId(String(set.id))}
+                          className={`flex items-center gap-2 rounded-xl border p-2 text-left transition-colors hover:bg-muted/60 ${
+                            selected ? "border-primary bg-primary/10" : "border-border bg-background/40"
+                          }`}
+                        >
+                          <Image src={set.image} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-foreground">{set.name}</span>
+                            <span className="block truncate text-[11px] text-muted-foreground">{set.id} · {set.twoPiece}</span>
+                          </span>
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+                {selectedSet ? (
+                  <div className="rounded-xl border bg-background/40 p-3 text-sm leading-relaxed">
+                    <div className="flex items-center gap-3">
+                      <Image src={selectedSet.image} alt="" width={56} height={56} className="size-14 object-contain" />
+                      <div>
+                        <p className="font-semibold">{selectedSet.name}</p>
+                        <p className="text-xs text-muted-foreground">세트 {selectedSet.id}</p>
+                      </div>
+                    </div>
+                    <p className="mt-3"><span className="font-semibold">2세트</span> {selectedSet.twoPiece}</p>
+                    <p className="mt-1"><span className="font-semibold">4세트</span> {selectedSet.fourPiece}</p>
+                    {selectedSet.source === "beta" ? (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        가챠베이스 베타 문구입니다. 한국어 텍스트맵에는 아직 없습니다.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Field label="디스크 등급">
                     <select className={selectClass} value="4" disabled>
@@ -370,6 +410,9 @@ export function Studio() {
                       <p className="text-xs text-muted-foreground">
                         {weapon.exclusiveName ? `${weapon.exclusiveName} 전용` : "범용"} · {weapon.rank} · {weapon.specialty} · {weapon.id}
                       </p>
+                      {weapon.beta ? (
+                        <p className="text-xs text-muted-foreground">베타 엔진이라 공식 아이콘 대신 전용 캐릭터 초상을 보여 줍니다.</p>
+                      ) : null}
                     </div>
                   </div>
                 ) : (
@@ -413,6 +456,9 @@ export function Studio() {
                       </p>
                       {signature ? (
                         <p className="mt-1 text-xs text-primary">전용 W-엔진 {signature.name} · {signature.id}</p>
+                      ) : null}
+                      {agent.beta ? (
+                        <p className="mt-1 text-xs text-muted-foreground">가챠베이스 베타 목록의 캐릭터입니다.</p>
                       ) : null}
                     </div>
                   </div>

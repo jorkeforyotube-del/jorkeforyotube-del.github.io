@@ -112,6 +112,7 @@ export function WeaponPicker({
                   <span className="flex flex-wrap items-center gap-1">
                     <Badge variant={weapon.rank === "S" ? "default" : "secondary"}>{weapon.rank}</Badge>
                     <Badge variant="outline">{weapon.specialty}</Badge>
+                    {weapon.beta ? <Badge variant="outline">베타</Badge> : null}
                   </span>
                   <span className="mt-1 block truncate text-sm font-semibold text-foreground">{weapon.name}</span>
                   <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
@@ -205,7 +206,10 @@ export function AgentPicker({
                   className="h-28 w-full object-cover object-top"
                 />
                 <span className="block px-2 py-2">
-                  <span className="block truncate text-sm font-semibold">{agent.name}</span>
+                  <span className="flex items-center gap-1">
+                    <span className="truncate text-sm font-semibold">{agent.name}</span>
+                    {agent.beta ? <Badge variant="outline">베타</Badge> : null}
+                  </span>
                   <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
                     {agent.rank} · {agent.specialty}
                     {agent.elements.length ? ` · ${agent.elements.join("/")}` : ""}

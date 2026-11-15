@@ -4,6 +4,7 @@
  * 전용 캐릭터(exclusiveId)는 가챠베이스 W-Engine 페이지의 "OO Exclusive"와
  * 같은 게임 데이터 필드다. 이름이 비어 있으면 범용 엔진이다.
  * 한국어 이름은 공식 텍스트맵, 아이콘은 public/wengines · public/agents.
+ * beta 엔진(14160, 14165, 14166)은 가챠베이스 베타 이름이며 공식 아이콘이 없어 전용 캐릭터 초상을 쓴다.
  * 항목을 고치거나 빼려면 이 배열을 직접 수정하면 화면에 바로 반영된다.
  */
 
@@ -21,9 +22,35 @@ export type Weapon = {
   /** ctl create-weapon rarity. S=5, A=4, B=3. S등급 예시(5)에 맞춘 값. */
   commandRarity: number;
   image: string;
+  /** 공식 아이콘이 없는 베타 엔진. 카드 그림은 전용 캐릭터 초상이다. */
+  beta?: boolean;
 };
 
 export const weapons: Weapon[] = [
+  {
+    id: 14166,
+    name: "스타릿 크로마",
+    rank: "S",
+    specialty: "방어",
+    specialtyKey: "Defense",
+    exclusiveId: 1661,
+    exclusiveName: "로빈",
+    commandRarity: 5,
+    image: "/wengines/14166.webp",
+    beta: true,
+  },
+  {
+    id: 14165,
+    name: "카프카 테스트 W-엔진",
+    rank: "S",
+    specialty: "이상",
+    specialtyKey: "Anomaly",
+    exclusiveId: 1651,
+    exclusiveName: "카프카",
+    commandRarity: 5,
+    image: "/wengines/14165.webp",
+    beta: true,
+  },
   {
     id: 14164,
     name: "열반의 첫 깃",
@@ -67,6 +94,18 @@ export const weapons: Weapon[] = [
     exclusiveName: "클라렛",
     commandRarity: 5,
     image: "/wengines/14161.webp",
+  },
+  {
+    id: 14160,
+    name: "드래곤파이어 미라주",
+    rank: "S",
+    specialty: "단조",
+    specialtyKey: "Armorer",
+    exclusiveId: 1601,
+    exclusiveName: "선브링어",
+    commandRarity: 5,
+    image: "/wengines/14160.webp",
+    beta: true,
   },
   {
     id: 14159,

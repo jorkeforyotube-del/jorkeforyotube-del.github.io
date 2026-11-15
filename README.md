@@ -14,7 +14,10 @@ W-엔진 탭에서 아이콘을 누르면 무기 ID와 Rarity가 채워집니다
 
 - `src/data/weapons.ts` — W-엔진 이름, ID, 등급, 특성, `exclusiveId`
 - `src/data/agents.ts` — 캐릭터 이름, ID, 초상, 전용 엔진 ID
-- `public/wengines`, `public/agents` — 아이콘
+- `src/lib/disks.ts` — 디스크 세트 이름, 2세트·4세트 효과
+- `public/wengines`, `public/agents`, `public/disks` — 아이콘
+
+카프카, 로빈, 선브링어와 전용 엔진, 세트 343·344는 가챠베이스 베타 목록에서 넣었습니다. 출시 텍스트맵에 없는 이름이라 카드에 베타가 붙습니다. 나머지 디스크 효과는 한국어 텍스트맵입니다.
 
 ## 명령어
 
