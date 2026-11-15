@@ -1,0 +1,596 @@
+"use client"
+
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import Image from "next/image"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { AgentPicker, WeaponPicker } from "@/components/picker"
+import { agents } from "@/data/agents"
+import { weapons } from "@/data/weapons"
+import {
+  buildDisk,
+  buildRandom,
+  buildTalent,
+  buildWeapon,
+  prefixes,
+  type CommandResult,
+} from "@/lib/commands"
+import {
+  diskSets,
+  diskStats,
+  formatMain,
+  formatSub,
+  mainOptions,
+} from "@/lib/disks"
+
+type Tab = "disk" | "weapon" | "talent" | "random"
+type Sub = { index: number; adds: string }
+type QueueItem = { title: string; command: string }
+
+const selectClass =
+  "h-8 w-full rounded-lg border border-input bg-input/30 px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+
+const tabs: { id: Tab; label: string }[] = [
+  { id: "disk", label: "디스크" },
+  { id: "weapon", label: "W-엔진" },
+  { id: "talent", label: "돌파" },
+  { id: "random", label: "랜덤 디스크" },
+]
+
+function Field({
+  label,
+  children,
+  hint,
+}: {
+  label: string
+  children: ReactNode
+  hint?: string
+}) {
+  return (
+    <label className="block text-xs text-muted-foreground">
+      {label}
+      <div className="mt-1.5">{children}</div>
+      {hint ? <span className="mt-1 block leading-relaxed">{hint}</span> : null}
+    </label>
+  )
+}
+
+export function Studio() {
+  const [uid, setUid] = useState("666")
+  const [prefix, setPrefix] = useState<string>(prefixes[0])
+  const [tab, setTab] = useState<Tab>("weapon")
+  const [setId, setSetId] = useState("341")
+  const [setQuery, setSetQuery] = useState("")
+  const [slot, setSlot] = useState("1")
+  const [star, setStar] = useState("5")
+  const [diskLevel, setDiskLevel] = useState("15")
+  const [mainIndex, setMainIndex] = useState(0)
+  const [subs, setSubs] = useState<Sub[]>([
+    { index: 9, adds: "2" },
+    { index: 4, adds: "1" },
+    { index: 1, adds: "1" },
+    { index: 11, adds: "1" },
+  ])
+  const [weaponId, setWeaponId] = useState("14158")
+  const [weaponLevel, setWeaponLevel] = useState("60")
+  const [weaponRarity, setWeaponRarity] = useState("5")
+  const [refine, setRefine] = useState("1")
+  const [characterId, setCharacterId] = useState("1581")
+  const [talent, setTalent] = useState("0")
+  const [amount, setAmount] = useState("10")
+  const [queue, setQueue] = useState<QueueItem[]>([])
+  const [status, setStatus] = useState("")
+
+  const mains = useMemo(() => mainOptions(Number(slot)), [slot])
+  useEffect(() => {
+    if (!mains.some((item) => item.index === mainIndex)) {
+      setMainIndex(mains[0]?.index ?? 0)
+    }
+  }, [mains, mainIndex])
+
+  const weapon = weapons.find((item) => String(item.id) === weaponId)
+  const agent = agents.find((item) => String(item.id) === characterId)
+  const signature = agent?.weaponId
+    ? weapons.find((item) => item.id === agent.weaponId)
+    : undefined
+
+  const built: CommandResult = useMemo(() => {
+    if (tab === "disk") {
+      return buildDisk({
+        uid,
+        prefix,
+        setId,
+        rarity: "4",
+        slot,
+        star,
+        level: diskLevel,
+        mainIndex,
+        subs,
+      })
+    }
+    if (tab === "weapon") {
+      return buildWeapon({
+        uid,
+        prefix,
+        weaponId,
+        level: weaponLevel,
+        rarity: weaponRarity,
+        refine,
+      })
+    }
+    if (tab === "talent") {
+      return buildTalent({ uid, prefix, characterId, talent })
+    }
+    return buildRandom({ uid, prefix, amount })
+  }, [
+    tab,
+    uid,
+    prefix,
+    setId,
+    slot,
+    star,
+    diskLevel,
+    mainIndex,
+    subs,
+    weaponId,
+    weaponLevel,
+    weaponRarity,
+    refine,
+    characterId,
+    talent,
+    amount,
+  ])
+
+  useEffect(() => {
+    const onLeave = (event: BeforeUnloadEvent) => {
+      if (!queue.length) return
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", onLeave)
+    return () => window.removeEventListener("beforeunload", onLeave)
+  }, [queue.length])
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      setStatus("클립보드에 복사했습니다.")
+    } catch {
+      setStatus("자동 복사가 제한되었습니다. 미리보기 텍스트를 선택해 직접 복사하세요.")
+    }
+  }
+
+  const filteredSets = diskSets.filter((set) => {
+    const q = setQuery.trim().toLowerCase()
+    if (!q) return true
+    return `${set.id} ${set.name}`.toLowerCase().includes(q) || String(set.id) === setId
+  })
+  const mainView = formatMain(mainIndex, Number(diskLevel) || 0)
+  const subStats = diskStats
+    .map((stat, index) => ({ stat, index }))
+    .filter(({ stat }) => stat.sub != null)
+
+  return (
+    <div className="min-h-screen">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b px-[5%] py-7">
+        <div>
+          <p className="text-[10px] tracking-[0.28em] text-primary/80">LOCAL TOOL / COMMAND WORKBENCH</p>
+          <h1 className="mt-1 text-2xl font-semibold">
+            ZZZ <span className="text-primary">명령어 스튜디오</span>
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">W-엔진과 캐릭터를 고르면 ID가 명령어에 들어갑니다.</p>
+        </div>
+        <Badge>오프라인 · 명령어만 생성</Badge>
+      </header>
+
+      <main className="mx-auto grid max-w-[1300px] gap-6 px-4 py-7 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] lg:px-7">
+        <section className="space-y-5">
+          <article className="rounded-2xl border bg-card p-5">
+            <h2 className="mb-4 text-lg font-semibold">01 / 공통 설정</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="플레이어 UID">
+                <Input value={uid} inputMode="numeric" onChange={(event) => setUid(event.target.value)} />
+              </Field>
+              <Field label="실행 접두어">
+                <select className={selectClass} value={prefix} onChange={(event) => setPrefix(event.target.value)}>
+                  {prefixes.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <p className="mt-4 rounded-lg border border-amber-900/40 bg-amber-950/40 px-3 py-2 text-xs leading-relaxed text-amber-100">
+              S등급 디스크 자동 설정 · 0~15레벨. A/B등급 디스크는 명령어 등급 코드 매핑이 확인되지 않아 제공하지 않습니다.
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              명령어 실행이나 서버 연결은 하지 않습니다. 아래 결과를 관리 중인 환경에서 직접 실행하세요.
+            </p>
+          </article>
+
+          <article className="rounded-2xl border bg-card p-5">
+            <div className="mb-5 flex flex-wrap gap-1.5">
+              {tabs.map((item) => (
+                <Button
+                  key={item.id}
+                  type="button"
+                  variant={tab === item.id ? "default" : "outline"}
+                  onClick={() => setTab(item.id)}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </div>
+
+            {tab === "disk" ? (
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">디스크 만들기</h2>
+                <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <Field label="세트 검색">
+                    <Input
+                      value={setQuery}
+                      placeholder="이름 또는 ID"
+                      onChange={(event) => setSetQuery(event.target.value)}
+                    />
+                  </Field>
+                  <Button type="button" variant="outline" onClick={() => setSetQuery("")}>필터 초기화</Button>
+                </div>
+                <Field label="세트">
+                  <select className={selectClass} value={setId} onChange={(event) => setSetId(event.target.value)}>
+                    {filteredSets.map((set) => (
+                      <option key={set.id} value={set.id}>{set.id} · {set.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label="디스크 등급">
+                    <select className={selectClass} value="4" disabled>
+                      <option value="4">S등급 (코드 4)</option>
+                    </select>
+                  </Field>
+                  <Field label="장착 슬롯">
+                    <select className={selectClass} value={slot} onChange={(event) => setSlot(event.target.value)}>
+                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                        <option key={n} value={n}>{n}번</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Star (S등급 고정)">
+                    <Input value={star} inputMode="numeric" onChange={(event) => setStar(event.target.value)} />
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="디스크 레벨">
+                    <select className={selectClass} value={diskLevel} onChange={(event) => setDiskLevel(event.target.value)}>
+                      {Array.from({ length: 16 }, (_, n) => (
+                        <option key={n} value={n}>Lv. {n}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="주옵션">
+                    <select
+                      className={selectClass}
+                      value={mainIndex}
+                      onChange={(event) => setMainIndex(Number(event.target.value))}
+                    >
+                      {mains.map(({ stat, index }) => (
+                        <option key={stat.id} value={index}>{stat.name} · {stat.id}</option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                <Field label="주옵션 수치 (자동)" hint={mainView.note}>
+                  <Input value={mainView.display} readOnly />
+                </Field>
+                <h3 className="text-sm font-semibold">부옵션 <span className="font-normal text-muted-foreground">최대 4개 · 미사용 선택 가능</span></h3>
+                {subs.map((sub, i) => {
+                  const view = sub.index >= 0 ? formatSub(sub.index, Number(sub.adds) || 0) : null
+                  return (
+                    <div key={i} className="grid gap-2 border-b py-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr]">
+                      <Field label={`옵션 ${i + 1}`}>
+                        <select
+                          className={selectClass}
+                          value={sub.index}
+                          onChange={(event) => {
+                            const index = Number(event.target.value)
+                            setSubs((current) => current.map((item, at) => (at === i ? { ...item, index } : item)))
+                          }}
+                        >
+                          <option value={-1}>사용 안 함</option>
+                          {subStats.map(({ stat, index }) => (
+                            <option key={stat.id} value={index}>{stat.name}</option>
+                          ))}
+                        </select>
+                      </Field>
+                      <Field label="강화 횟수">
+                        <select
+                          className={selectClass}
+                          value={sub.adds}
+                          disabled={sub.index < 0}
+                          onChange={(event) => {
+                            const adds = event.target.value
+                            setSubs((current) => current.map((item, at) => (at === i ? { ...item, adds } : item)))
+                          }}
+                        >
+                          {[0, 1, 2, 3, 4, 5].map((n) => (
+                            <option key={n} value={n}>+{n}회</option>
+                          ))}
+                        </select>
+                      </Field>
+                      <Field label="자동 합산 값" hint={view ? view.note : "미사용"}>
+                        <Input value={view ? String(view.total) : "—"} readOnly />
+                      </Field>
+                    </div>
+                  )
+                })}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setSetId("341")
+                    setSlot("1")
+                    setStar("5")
+                    setDiskLevel("15")
+                    setMainIndex(0)
+                    setSubs([
+                      { index: 9, adds: "2" },
+                      { index: 4, adds: "1" },
+                      { index: 1, adds: "1" },
+                      { index: 11, adds: "1" },
+                    ])
+                    setStatus("예시 구성과 강화 횟수를 불러왔습니다.")
+                  }}
+                >
+                  예시 구성 불러오기
+                </Button>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  자동 합산 값은 기본값 × (강화 횟수 + 1)입니다. 명령어 value에는 기본값, add_value에는 강화 횟수 + 1을 넣습니다.
+                </p>
+              </div>
+            ) : null}
+
+            {tab === "weapon" ? (
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">W-엔진 만들기</h2>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  전용 캐릭터는 가챠베이스의 Exclusive 표기와 같은 게임 데이터입니다. 목록은 <code>src/data/weapons.ts</code>에 있습니다.
+                </p>
+                <WeaponPicker
+                  selectedId={weaponId}
+                  onSelect={(item) => {
+                    setWeaponId(String(item.id))
+                    setWeaponRarity(String(item.commandRarity))
+                  }}
+                />
+                {weapon ? (
+                  <div className="flex items-center gap-3 rounded-xl border bg-background/40 p-3">
+                    <Image src={weapon.image} alt="" width={48} height={48} className="size-12 object-contain" />
+                    <div className="min-w-0 text-sm">
+                      <p className="truncate font-semibold">{weapon.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {weapon.exclusiveName ? `${weapon.exclusiveName} 전용` : "범용"} · {weapon.rank} · {weapon.specialty} · {weapon.id}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-amber-200">목록에 없는 ID입니다. 명령어에는 입력한 숫자를 넣습니다.</p>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="무기 ID" hint="카드를 누르면 채워집니다. 직접 바꿔도 됩니다.">
+                    <Input value={weaponId} inputMode="numeric" onChange={(event) => setWeaponId(event.target.value)} />
+                  </Field>
+                  <Field label="레벨">
+                    <Input value={weaponLevel} inputMode="numeric" onChange={(event) => setWeaponLevel(event.target.value)} />
+                  </Field>
+                  <Field label="Rarity" hint="S는 5, A는 4, B는 3으로 채웁니다. 예시 명령의 S등급 5에 맞춘 값이라 필요하면 바꾸세요.">
+                    <Input value={weaponRarity} inputMode="numeric" onChange={(event) => setWeaponRarity(event.target.value)} />
+                  </Field>
+                  <Field label="Refinement">
+                    <Input value={refine} inputMode="numeric" onChange={(event) => setRefine(event.target.value)} />
+                  </Field>
+                </div>
+              </div>
+            ) : null}
+
+            {tab === "talent" ? (
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">돌파 인자 설정</h2>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  초상을 누르면 캐릭터 ID가 들어갑니다. 목록은 <code>src/data/agents.ts</code>에 있습니다.
+                </p>
+                <AgentPicker
+                  selectedId={characterId}
+                  onSelect={(item) => setCharacterId(String(item.id))}
+                />
+                {agent ? (
+                  <div className="flex items-center gap-3 rounded-xl border bg-background/40 p-3">
+                    <Image src={agent.image} alt="" width={48} height={64} className="h-16 w-12 rounded-md object-cover object-top" />
+                    <div className="text-sm">
+                      <p className="font-semibold">{agent.fullName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {agent.rank} · {agent.specialty}
+                        {agent.elements.length ? ` · ${agent.elements.join("/")}` : ""} · {agent.id}
+                      </p>
+                      {signature ? (
+                        <p className="mt-1 text-xs text-primary">전용 W-엔진 {signature.name} · {signature.id}</p>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-amber-200">목록에 없는 ID입니다. 명령어에는 입력한 숫자를 넣습니다.</p>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="캐릭터 ID">
+                    <Input value={characterId} inputMode="numeric" onChange={(event) => setCharacterId(event.target.value)} />
+                  </Field>
+                  <Field label="돌파 단계">
+                    <select className={selectClass} value={talent} onChange={(event) => setTalent(event.target.value)}>
+                      {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                        <option key={n} value={n}>{n === 0 ? "0돌 (명함)" : `${n}돌`}</option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                <p className="rounded-lg border border-amber-900/40 bg-amber-950/40 px-3 py-2 text-xs leading-relaxed text-amber-100">
+                  0~6 중 선택한 숫자를 talents 인자로 그대로 전달합니다. 실제 서버 적용 결과는 서버 버전에 따라 확인하세요.
+                </p>
+              </div>
+            ) : null}
+
+            {tab === "random" ? (
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">랜덤 디스크 생성</h2>
+                <Field label="생성 수량">
+                  <Input value={amount} inputMode="numeric" onChange={(event) => setAmount(event.target.value)} />
+                </Field>
+                <p className="rounded-lg border border-amber-900/40 bg-amber-950/40 px-3 py-2 text-xs leading-relaxed text-amber-100">
+                  수량의 서버 상한은 확인되지 않았습니다. 작은 수량부터 확인하세요.
+                </p>
+              </div>
+            ) : null}
+          </article>
+
+          <article className="rounded-2xl border bg-card p-5">
+            <h2 className="mb-2 text-lg font-semibold">주옵션 자동 설정 / 검증 범위</h2>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              주옵션 수치를 직접 입력하지 않고 종류와 레벨만 선택합니다. S등급 기본값과 Lv.15 최종값은 공개 위키에서 확인했습니다. Lv.1~14는 선형 보간 참고값입니다.
+            </p>
+            <div className="mt-3 overflow-x-auto text-xs">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th className="py-2 pr-3 font-medium">주옵션</th>
+                    <th className="py-2 pr-3 font-medium">Lv.0</th>
+                    <th className="py-2 font-medium">Lv.15</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["HP / ATK / DEF", "550 / 79 / 46", "2200 / 316 / 184"],
+                    ["HP% / ATK%", "7.5%", "30%"],
+                    ["DEF% / 치피", "12%", "48%"],
+                    ["치확 / 관통률", "6%", "24%"],
+                    ["이상 마스터리", "23", "92"],
+                    ["이상 장악력 / 속성 피해", "7.5%", "30%"],
+                    ["충격력 / 에너지 회복", "4.5% / 15%", "18% / 60%"],
+                  ].map((row) => (
+                    <tr key={row[0]} className="border-b border-border/70">
+                      {row.map((cell) => (
+                        <td key={cell} className="py-2 pr-3">{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              명령어는 level + 기본 base_value + add_value 0을 보냅니다. Lv.15 HP도 base_value는 550입니다.
+            </p>
+          </article>
+        </section>
+
+        <aside className="lg:sticky lg:top-5 lg:self-start">
+          <div className="space-y-5">
+            <article className="rounded-2xl border bg-card p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">02 / 명령어 미리보기</h2>
+                <Badge variant="secondary">{built.kind}</Badge>
+              </div>
+              <pre className="min-h-28 whitespace-pre-wrap break-all rounded-xl border bg-background p-4 text-sm leading-relaxed text-primary">
+                {built.command}
+              </pre>
+              <div className="mt-2 space-y-1 text-xs text-red-300">
+                {built.errors.map((error) => <p key={error}>{error}</p>)}
+                {built.warnings.map((warning) => <p key={warning} className="text-amber-200">참고: {warning}</p>)}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button type="button" disabled={built.errors.length > 0} onClick={() => copy(built.command)}>
+                  명령어 복사
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={built.errors.length > 0}
+                  onClick={() => {
+                    const title = { disk: "디스크", weapon: "W-엔진", talent: "돌파", random: "랜덤 디스크" }[tab]
+                    setQueue((current) => [...current, { title, command: built.command }])
+                    setStatus("명령어를 목록에 추가했습니다.")
+                  }}
+                >
+                  목록에 추가
+                </Button>
+              </div>
+              <p className="mt-3 min-h-5 text-xs text-primary" role="status">{status}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{built.summary}</p>
+            </article>
+
+            <article className="rounded-2xl border bg-card p-5">
+              <h2 className="text-lg font-semibold">03 / 일괄 명령어 <span className="text-sm font-normal text-muted-foreground">{queue.length}개</span></h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                여러 캐릭터·장비의 명령어를 모아 복사하거나 TXT로 내려받으세요. 이 페이지를 닫으면 목록은 사라집니다.
+              </p>
+              <div className="mt-3 space-y-2">
+                {queue.length === 0 ? (
+                  <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">아직 담긴 명령어가 없습니다.</p>
+                ) : (
+                  queue.map((item, index) => (
+                    <div key={`${item.command}-${index}`} className="rounded-xl border bg-background/50 p-3">
+                      <p className="text-sm font-semibold">{String(index + 1).padStart(2, "0")} / {item.title}</p>
+                      <code className="mt-2 block break-all text-[11px] leading-relaxed text-primary/90">{item.command}</code>
+                      <div className="mt-2 flex gap-2">
+                        <Button type="button" size="sm" variant="outline" onClick={() => copy(item.command)}>복사</Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setQueue((current) => current.filter((_, at) => at !== index))}
+                        >
+                          삭제
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button type="button" variant="outline" disabled={!queue.length} onClick={() => copy(queue.map((item) => item.command).join("\n"))}>
+                  전체 복사
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!queue.length}
+                  onClick={() => {
+                    const blob = new Blob([`${queue.map((item) => item.command).join("\n")}\n`], { type: "text/plain;charset=utf-8" })
+                    const url = URL.createObjectURL(blob)
+                    const link = document.createElement("a")
+                    link.href = url
+                    link.download = "zzz_commands.txt"
+                    link.click()
+                    setTimeout(() => URL.revokeObjectURL(url), 1000)
+                    setStatus("TXT 파일 저장을 요청했습니다.")
+                  }}
+                >
+                  TXT 저장
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={!queue.length}
+                  onClick={() => {
+                    if (window.confirm("보관한 명령어 전체를 비울까요?")) setQueue([])
+                  }}
+                >
+                  비우기
+                </Button>
+              </div>
+            </article>
+          </div>
+        </aside>
+      </main>
+      <footer className="px-6 py-6 text-center text-[11px] text-muted-foreground">
+        W-엔진 전용 표기는 가챠베이스 Exclusive와 같은 게임 데이터 · 한국어 이름은 공식 텍스트맵
+      </footer>
+    </div>
+  )
+}
