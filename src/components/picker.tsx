@@ -84,7 +84,7 @@ export function WeaponPicker({
       <p className="text-xs text-muted-foreground">{weapons.length}개 중 {shown.length}개</p>
       <div className="grid max-h-[28rem] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
         {shown.length === 0 ? (
-          <p className="col-span-full rounded-xl border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
+          <p className="col-span-full border border-dashed border-[#f4ee2a] px-3 py-8 text-center text-sm text-[#d6d6d6]">
             조건에 맞는 W-엔진이 없습니다.
           </p>
         ) : (
@@ -97,8 +97,8 @@ export function WeaponPicker({
                 type="button"
                 onClick={() => onSelect(weapon)}
                 className={cn(
-                  "flex gap-3 rounded-xl border p-2 text-left transition-colors hover:bg-muted/60",
-                  selected ? "border-primary bg-primary/10" : "border-border bg-background/40",
+                  "flex gap-3 border-2 bg-black p-2 text-left",
+                  selected ? "border-[#f4ee2a] shadow-[4px_4px_0_#f4ee2a]" : "border-[#2a2a2a] hover:border-white",
                 )}
               >
                 <Image
@@ -106,7 +106,7 @@ export function WeaponPicker({
                   alt={weapon.name}
                   width={64}
                   height={64}
-                  className="size-16 shrink-0 rounded-lg bg-black/30 object-contain"
+                  className="size-16 shrink-0 bg-[#111] object-contain"
                 />
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-1">
@@ -182,7 +182,7 @@ export function AgentPicker({
       <p className="text-xs text-muted-foreground">{agents.length}명 중 {shown.length}명</p>
       <div className="grid max-h-[28rem] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
         {shown.length === 0 ? (
-          <p className="col-span-full rounded-xl border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
+          <p className="col-span-full border border-dashed border-[#f4ee2a] px-3 py-8 text-center text-sm text-[#d6d6d6]">
             조건에 맞는 캐릭터가 없습니다.
           </p>
         ) : (
@@ -194,8 +194,8 @@ export function AgentPicker({
                 type="button"
                 onClick={() => onSelect(agent)}
                 className={cn(
-                  "overflow-hidden rounded-xl border text-left transition-colors hover:bg-muted/60",
-                  selected ? "border-primary bg-primary/10" : "border-border bg-background/40",
+                  "overflow-hidden border-2 bg-black text-left",
+                  selected ? "border-[#f4ee2a] shadow-[4px_4px_0_#f4ee2a]" : "border-[#2a2a2a] hover:border-white",
                 )}
               >
                 <Image

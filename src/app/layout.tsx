@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Black_Han_Sans, Noto_Sans_KR } from "next/font/google"
 import "./globals.css"
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const display = Black_Han_Sans({
+  weight: "400",
   subsets: ["latin"],
+  variable: "--font-display",
 })
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const sans = Noto_Sans_KR({
+  weight: ["400", "500", "700"],
   subsets: ["latin"],
+  variable: "--font-sans-kr",
 })
 
 export const metadata: Metadata = {
@@ -23,8 +25,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ko" className="dark">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>{children}</body>
+    <html lang="ko" className={`dark ${display.variable} ${sans.variable}`}>
+      <body className="antialiased">{children}</body>
     </html>
   )
 }

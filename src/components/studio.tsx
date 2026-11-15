@@ -5,6 +5,7 @@ import Image from "next/image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MenuSelect } from "@/components/menu-select"
 import { AgentPicker, WeaponPicker } from "@/components/picker"
 import { agents } from "@/data/agents"
 import { weapons } from "@/data/weapons"
@@ -28,9 +29,6 @@ type Tab = "disk" | "weapon" | "talent" | "random"
 type Sub = { index: number; adds: string }
 type QueueItem = { title: string; command: string }
 
-const selectClass =
-  "h-8 w-full rounded-lg border border-input bg-input/30 px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-
 const tabs: { id: Tab; label: string }[] = [
   { id: "disk", label: "디스크" },
   { id: "weapon", label: "W-엔진" },
@@ -48,10 +46,10 @@ function Field({
   hint?: string
 }) {
   return (
-    <label className="block text-xs text-muted-foreground">
+    <label className="block text-[11px] font-bold tracking-wide text-[#f4ee2a]">
       {label}
       <div className="mt-1.5">{children}</div>
-      {hint ? <span className="mt-1 block leading-relaxed">{hint}</span> : null}
+      {hint ? <span className="mt-1 block font-normal leading-relaxed text-[#d6d6d6]">{hint}</span> : null}
     </label>
   )
 }
@@ -174,35 +172,35 @@ export function Studio() {
     .filter(({ stat }) => stat.sub != null)
 
   return (
-    <div className="min-h-screen">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b px-[5%] py-7">
+    <div className="zzz-shell min-h-screen text-white">
+      <div className="zzz-hazard" aria-hidden />
+      <header className="flex flex-wrap items-end justify-between gap-4 px-[5%] py-8">
         <div>
-          <p className="text-[10px] tracking-[0.28em] text-primary/80">LOCAL TOOL / COMMAND WORKBENCH</p>
-          <h1 className="mt-1 text-2xl font-semibold">
-            ZZZ <span className="text-primary">명령어 스튜디오</span>
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">W-엔진과 캐릭터를 고르면 ID가 명령어에 들어갑니다.</p>
+          <p className="text-[11px] font-bold tracking-[0.35em] text-[#f4ee2a]">NEW ERIDU // PROXY</p>
+          <h1 className="mt-1 text-4xl text-white sm:text-5xl">명령 콘솔</h1>
+          <p className="mt-2 max-w-xl text-sm text-[#d6d6d6]">디스크, W-엔진, 돌파를 고르면 ctl 명령이 바로 나옵니다.</p>
         </div>
-        <Badge>오프라인 · 명령어만 생성</Badge>
+        <Badge>오프라인 · 명령만 생성</Badge>
       </header>
 
       <main className="mx-auto grid max-w-[1300px] gap-6 px-4 py-7 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] lg:px-7">
         <section className="space-y-5">
-          <article className="rounded-2xl border bg-card p-5">
+          <article className="zzz-panel py-5 pr-5 pl-7">
             <h2 className="mb-4 text-lg font-semibold">01 / 공통 설정</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="플레이어 UID">
                 <Input value={uid} inputMode="numeric" onChange={(event) => setUid(event.target.value)} />
               </Field>
               <Field label="실행 접두어">
-                <select className={selectClass} value={prefix} onChange={(event) => setPrefix(event.target.value)}>
-                  {prefixes.map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                </select>
+                <MenuSelect
+                  label="실행 접두어"
+                  value={prefix}
+                  onValueChange={setPrefix}
+                  options={prefixes.map((item) => ({ value: item, label: item }))}
+                />
               </Field>
             </div>
-            <p className="mt-4 rounded-lg border border-amber-900/40 bg-amber-950/40 px-3 py-2 text-xs leading-relaxed text-amber-100">
+            <p className="zzz-note mt-4">
               S등급 디스크 자동 설정 · 0~15레벨. A/B등급 디스크는 명령어 등급 코드 매핑이 확인되지 않아 제공하지 않습니다.
             </p>
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
@@ -210,7 +208,7 @@ export function Studio() {
             </p>
           </article>
 
-          <article className="rounded-2xl border bg-card p-5">
+          <article className="zzz-panel py-5 pr-5 pl-7">
             <div className="mb-5 flex flex-wrap gap-1.5">
               {tabs.map((item) => (
                 <Button
@@ -250,8 +248,8 @@ export function Studio() {
                           key={set.id}
                           type="button"
                           onClick={() => setSetId(String(set.id))}
-                          className={`flex items-center gap-2 rounded-xl border p-2 text-left transition-colors hover:bg-muted/60 ${
-                            selected ? "border-primary bg-primary/10" : "border-border bg-background/40"
+                          className={`flex items-center gap-2 border-2 p-2 text-left ${
+                            selected ? "border-[#f4ee2a] bg-black" : "border-[#2a2a2a] bg-black hover:border-white"
                           }`}
                         >
                           <Image src={set.image} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" />
@@ -265,7 +263,7 @@ export function Studio() {
                   )}
                 </div>
                 {selectedSet ? (
-                  <div className="rounded-xl border bg-background/40 p-3 text-sm leading-relaxed">
+                  <div className="border-2 border-[#f4ee2a] bg-black p-3 text-sm leading-relaxed">
                     <div className="flex items-center gap-3">
                       <Image src={selectedSet.image} alt="" width={56} height={56} className="size-14 object-contain" />
                       <div>
@@ -284,16 +282,21 @@ export function Studio() {
                 ) : null}
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Field label="디스크 등급">
-                    <select className={selectClass} value="4" disabled>
-                      <option value="4">S등급 (코드 4)</option>
-                    </select>
+                    <MenuSelect
+                      label="디스크 등급"
+                      value="4"
+                      disabled
+                      onValueChange={() => {}}
+                      options={[{ value: "4", label: "S등급 (코드 4)" }]}
+                    />
                   </Field>
                   <Field label="장착 슬롯">
-                    <select className={selectClass} value={slot} onChange={(event) => setSlot(event.target.value)}>
-                      {[1, 2, 3, 4, 5, 6].map((n) => (
-                        <option key={n} value={n}>{n}번</option>
-                      ))}
-                    </select>
+                    <MenuSelect
+                      label="장착 슬롯"
+                      value={slot}
+                      onValueChange={setSlot}
+                      options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n}번` }))}
+                    />
                   </Field>
                   <Field label="Star (S등급 고정)">
                     <Input value={star} inputMode="numeric" onChange={(event) => setStar(event.target.value)} />
@@ -301,22 +304,20 @@ export function Studio() {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="디스크 레벨">
-                    <select className={selectClass} value={diskLevel} onChange={(event) => setDiskLevel(event.target.value)}>
-                      {Array.from({ length: 16 }, (_, n) => (
-                        <option key={n} value={n}>Lv. {n}</option>
-                      ))}
-                    </select>
+                    <MenuSelect
+                      label="디스크 레벨"
+                      value={diskLevel}
+                      onValueChange={setDiskLevel}
+                      options={Array.from({ length: 16 }, (_, n) => ({ value: String(n), label: `Lv. ${n}` }))}
+                    />
                   </Field>
                   <Field label="주옵션">
-                    <select
-                      className={selectClass}
-                      value={mainIndex}
-                      onChange={(event) => setMainIndex(Number(event.target.value))}
-                    >
-                      {mains.map(({ stat, index }) => (
-                        <option key={stat.id} value={index}>{stat.name} · {stat.id}</option>
-                      ))}
-                    </select>
+                    <MenuSelect
+                      label="주옵션"
+                      value={String(mainIndex)}
+                      onValueChange={(next) => setMainIndex(Number(next))}
+                      options={mains.map(({ stat, index }) => ({ value: String(index), label: `${stat.name} · ${stat.id}` }))}
+                    />
                   </Field>
                 </div>
                 <Field label="주옵션 수치 (자동)" hint={mainView.note}>
@@ -328,34 +329,29 @@ export function Studio() {
                   return (
                     <div key={i} className="grid gap-2 border-b py-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr]">
                       <Field label={`옵션 ${i + 1}`}>
-                        <select
-                          className={selectClass}
-                          value={sub.index}
-                          onChange={(event) => {
-                            const index = Number(event.target.value)
+                        <MenuSelect
+                          label={`옵션 ${i + 1}`}
+                          value={String(sub.index)}
+                          onValueChange={(next) => {
+                            const index = Number(next)
                             setSubs((current) => current.map((item, at) => (at === i ? { ...item, index } : item)))
                           }}
-                        >
-                          <option value={-1}>사용 안 함</option>
-                          {subStats.map(({ stat, index }) => (
-                            <option key={stat.id} value={index}>{stat.name}</option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: "-1", label: "사용 안 함" },
+                            ...subStats.map(({ stat, index }) => ({ value: String(index), label: stat.name })),
+                          ]}
+                        />
                       </Field>
                       <Field label="강화 횟수">
-                        <select
-                          className={selectClass}
+                        <MenuSelect
+                          label="강화 횟수"
                           value={sub.adds}
                           disabled={sub.index < 0}
-                          onChange={(event) => {
-                            const adds = event.target.value
+                          onValueChange={(adds) => {
                             setSubs((current) => current.map((item, at) => (at === i ? { ...item, adds } : item)))
                           }}
-                        >
-                          {[0, 1, 2, 3, 4, 5].map((n) => (
-                            <option key={n} value={n}>+{n}회</option>
-                          ))}
-                        </select>
+                          options={[0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `+${n}회` }))}
+                        />
                       </Field>
                       <Field label="자동 합산 값" hint={view ? view.note : "미사용"}>
                         <Input value={view ? String(view.total) : "—"} readOnly />
@@ -403,7 +399,7 @@ export function Studio() {
                   }}
                 />
                 {weapon ? (
-                  <div className="flex items-center gap-3 rounded-xl border bg-background/40 p-3">
+                  <div className="flex items-center gap-3 border-2 border-[#f4ee2a] bg-black p-3">
                     <Image src={weapon.image} alt="" width={48} height={48} className="size-12 object-contain" />
                     <div className="min-w-0 text-sm">
                       <p className="truncate font-semibold">{weapon.name}</p>
@@ -446,8 +442,8 @@ export function Studio() {
                   onSelect={(item) => setCharacterId(String(item.id))}
                 />
                 {agent ? (
-                  <div className="flex items-center gap-3 rounded-xl border bg-background/40 p-3">
-                    <Image src={agent.image} alt="" width={48} height={64} className="h-16 w-12 rounded-md object-cover object-top" />
+                  <div className="flex items-center gap-3 border-2 border-[#f4ee2a] bg-black p-3">
+                    <Image src={agent.image} alt="" width={48} height={64} className="h-16 w-12 object-cover object-top" />
                     <div className="text-sm">
                       <p className="font-semibold">{agent.fullName}</p>
                       <p className="text-xs text-muted-foreground">
@@ -470,14 +466,18 @@ export function Studio() {
                     <Input value={characterId} inputMode="numeric" onChange={(event) => setCharacterId(event.target.value)} />
                   </Field>
                   <Field label="돌파 단계">
-                    <select className={selectClass} value={talent} onChange={(event) => setTalent(event.target.value)}>
-                      {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-                        <option key={n} value={n}>{n === 0 ? "0돌 (명함)" : `${n}돌`}</option>
-                      ))}
-                    </select>
+                    <MenuSelect
+                      label="돌파 단계"
+                      value={talent}
+                      onValueChange={setTalent}
+                      options={[0, 1, 2, 3, 4, 5, 6].map((n) => ({
+                        value: String(n),
+                        label: n === 0 ? "0돌 (명함)" : `${n}돌`,
+                      }))}
+                    />
                   </Field>
                 </div>
-                <p className="rounded-lg border border-amber-900/40 bg-amber-950/40 px-3 py-2 text-xs leading-relaxed text-amber-100">
+                <p className="zzz-note">
                   0~6 중 선택한 숫자를 talents 인자로 그대로 전달합니다. 실제 서버 적용 결과는 서버 버전에 따라 확인하세요.
                 </p>
               </div>
@@ -489,14 +489,14 @@ export function Studio() {
                 <Field label="생성 수량">
                   <Input value={amount} inputMode="numeric" onChange={(event) => setAmount(event.target.value)} />
                 </Field>
-                <p className="rounded-lg border border-amber-900/40 bg-amber-950/40 px-3 py-2 text-xs leading-relaxed text-amber-100">
+                <p className="zzz-note">
                   수량의 서버 상한은 확인되지 않았습니다. 작은 수량부터 확인하세요.
                 </p>
               </div>
             ) : null}
           </article>
 
-          <article className="rounded-2xl border bg-card p-5">
+          <article className="zzz-panel py-5 pr-5 pl-7">
             <h2 className="mb-2 text-lg font-semibold">주옵션 자동 설정 / 검증 범위</h2>
             <p className="text-xs leading-relaxed text-muted-foreground">
               주옵션 수치를 직접 입력하지 않고 종류와 레벨만 선택합니다. S등급 기본값과 Lv.15 최종값은 공개 위키에서 확인했습니다. Lv.1~14는 선형 보간 참고값입니다.
@@ -537,12 +537,12 @@ export function Studio() {
 
         <aside className="lg:sticky lg:top-5 lg:self-start">
           <div className="space-y-5">
-            <article className="rounded-2xl border bg-card p-5">
+            <article className="zzz-panel py-5 pr-5 pl-7">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">02 / 명령어 미리보기</h2>
                 <Badge variant="secondary">{built.kind}</Badge>
               </div>
-              <pre className="min-h-28 whitespace-pre-wrap break-all rounded-xl border bg-background p-4 text-sm leading-relaxed text-primary">
+              <pre className="zzz-code">
                 {built.command}
               </pre>
               <div className="mt-2 space-y-1 text-xs text-red-300">
@@ -570,17 +570,17 @@ export function Studio() {
               <p className="text-xs leading-relaxed text-muted-foreground">{built.summary}</p>
             </article>
 
-            <article className="rounded-2xl border bg-card p-5">
+            <article className="zzz-panel py-5 pr-5 pl-7">
               <h2 className="text-lg font-semibold">03 / 일괄 명령어 <span className="text-sm font-normal text-muted-foreground">{queue.length}개</span></h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 여러 캐릭터·장비의 명령어를 모아 복사하거나 TXT로 내려받으세요. 이 페이지를 닫으면 목록은 사라집니다.
               </p>
               <div className="mt-3 space-y-2">
                 {queue.length === 0 ? (
-                  <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">아직 담긴 명령어가 없습니다.</p>
+                  <p className="border border-dashed border-[#f4ee2a] px-3 py-6 text-center text-sm text-[#d6d6d6]">아직 담긴 명령어가 없습니다.</p>
                 ) : (
                   queue.map((item, index) => (
-                    <div key={`${item.command}-${index}`} className="rounded-xl border bg-background/50 p-3">
+                    <div key={`${item.command}-${index}`} className="border border-[#3a3a3a] bg-black p-3">
                       <p className="text-sm font-semibold">{String(index + 1).padStart(2, "0")} / {item.title}</p>
                       <code className="mt-2 block break-all text-[11px] leading-relaxed text-primary/90">{item.command}</code>
                       <div className="mt-2 flex gap-2">
