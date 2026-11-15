@@ -5,6 +5,7 @@ import Image from "next/image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { LoadoutPanel } from "@/components/loadout"
 import { MenuSelect } from "@/components/menu-select"
 import { AgentPicker, WeaponPicker } from "@/components/picker"
 import { agents } from "@/data/agents"
@@ -24,6 +25,7 @@ import {
   formatSub,
   mainOptions,
 } from "@/lib/disks"
+import { loadPresets, writePresets, type DiskPiece, type DiskPreset } from "@/lib/presets"
 
 type Tab = "disk" | "weapon" | "talent" | "random"
 type Sub = { index: number; adds: string }
@@ -79,6 +81,10 @@ export function Studio() {
   const [amount, setAmount] = useState("10")
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [status, setStatus] = useState("")
+  const [pieces, setPieces] = useState<Record<string, DiskPiece>>({})
+  const [outfitId, setOutfitId] = useState("1581")
+  const [presets, setPresets] = useState<DiskPreset[]>([])
+  const [presetName, setPresetName] = useState("")
 
   const mains = useMemo(() => mainOptions(Number(slot)), [slot])
   useEffect(() => {
@@ -86,6 +92,108 @@ export function Studio() {
       setMainIndex(mains[0]?.index ?? 0)
     }
   }, [mains, mainIndex])
+
+  useEffect(() => {
+    setPresets(loadPresets())
+  }, [])
+
+  const currentPiece = useMemo<DiskPiece>(() => ({
+    setId,
+    level: diskLevel,
+    star,
+    mainIndex,
+    subs,
+  }), [setId, diskLevel, star, mainIndex, subs])
+
+  useEffect(() => {
+    setPieces((current) => ({ ...current, [slot]: currentPiece }))
+  }, [slot, currentPiece])
+
+  function openSlot(next: string) {
+    const piece = pieces[next]
+    setSlot(next)
+    if (!piece) {
+      const options = mainOptions(Number(next))
+      setDiskLevel("15")
+      setStar("5")
+      setMainIndex(options[0]?.index ?? 0)
+      setSubs([
+        { index: -1, adds: "0" },
+        { index: -1, adds: "0" },
+        { index: -1, adds: "0" },
+        { index: -1, adds: "0" },
+      ])
+      return
+    }
+    setSetId(piece.setId)
+    setDiskLevel(piece.level)
+    setStar(piece.star)
+    setMainIndex(piece.mainIndex)
+    setSubs(piece.subs)
+  }
+
+  function copyLoadout() {
+    const lines: string[] = []
+    for (const n of ["1", "2", "3", "4", "5", "6"]) {
+      const piece = n === slot ? currentPiece : pieces[n]
+      if (!piece) continue
+      const result = buildDisk({
+        uid,
+        prefix,
+        rarity: "4",
+        slot: n,
+        ...piece,
+      })
+      if (!result.errors.length) lines.push(result.command)
+    }
+    if (!lines.length) {
+      setStatus("복사할 디스크가 없습니다.")
+      return
+    }
+    void copy(lines.join("\n"), `${lines.length}개 디스크 명령을 한 번에 복사했습니다.`)
+  }
+
+  function savePreset() {
+    const outfit = agents.find((item) => String(item.id) === outfitId)
+    const name = presetName.trim() || `${outfit?.name ?? "캐릭터"} 디스크`
+    const next: DiskPreset = {
+      id: `${Date.now()}`,
+      name,
+      characterId: Number(outfitId),
+      pieces: { ...pieces, [slot]: currentPiece },
+      savedAt: Date.now(),
+    }
+    const list = [next, ...presets]
+    setPresets(list)
+    writePresets(list)
+    setPresetName("")
+    setStatus(`「${name}」을 이 브라우저에 저장했습니다.`)
+  }
+
+  function loadPreset(preset: DiskPreset) {
+    setOutfitId(String(preset.characterId))
+    setPieces(preset.pieces)
+    const slotKey = preset.pieces["1"] ? "1" : Object.keys(preset.pieces)[0]
+    const piece = slotKey ? preset.pieces[slotKey] : undefined
+    if (piece && slotKey) openSlotFrom(slotKey, piece)
+    setStatus(`「${preset.name}」을 불러왔습니다.`)
+  }
+
+  function openSlotFrom(next: string, piece: DiskPiece) {
+    setSlot(next)
+    setSetId(piece.setId)
+    setDiskLevel(piece.level)
+    setStar(piece.star)
+    setMainIndex(piece.mainIndex)
+    setSubs(piece.subs)
+  }
+
+  function deletePreset(id: string) {
+    const list = presets.filter((preset) => preset.id !== id)
+    setPresets(list)
+    writePresets(list)
+    setStatus("프리셋을 지웠습니다.")
+  }
 
   const weapon = weapons.find((item) => String(item.id) === weaponId)
   const agent = agents.find((item) => String(item.id) === characterId)
@@ -150,10 +258,10 @@ export function Studio() {
     return () => window.removeEventListener("beforeunload", onLeave)
   }, [queue.length])
 
-  async function copy(text: string) {
+  async function copy(text: string, message = "클립보드에 복사했습니다.") {
     try {
       await navigator.clipboard.writeText(text)
-      setStatus("클립보드에 복사했습니다.")
+      setStatus(message)
     } catch {
       setStatus("자동 복사가 제한되었습니다. 미리보기 텍스트를 선택해 직접 복사하세요.")
     }
@@ -225,6 +333,20 @@ export function Studio() {
             {tab === "disk" ? (
               <div className="space-y-4">
                 <h2 className="text-lg font-medium">디스크 만들기</h2>
+                <LoadoutPanel
+                  characterId={outfitId}
+                  onCharacterId={setOutfitId}
+                  pieces={{ ...pieces, [slot]: currentPiece }}
+                  activeSlot={slot}
+                  onSlot={openSlot}
+                  onCopyAll={copyLoadout}
+                  presets={presets}
+                  presetName={presetName}
+                  onPresetName={setPresetName}
+                  onSave={savePreset}
+                  onLoad={loadPreset}
+                  onDelete={deletePreset}
+                />
                 <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                   <Field label="세트 검색">
                     <Input
@@ -294,7 +416,7 @@ export function Studio() {
                     <MenuSelect
                       label="장착 슬롯"
                       value={slot}
-                      onValueChange={setSlot}
+                      onValueChange={openSlot}
                       options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n}번` }))}
                     />
                   </Field>
