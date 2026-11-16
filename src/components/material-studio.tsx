@@ -17,6 +17,7 @@ import {
   applyPromotion60,
   applySkillsMax,
   clearQuantities,
+  canvasFontStack,
   clampImagePlace,
   defaultPlace,
   defaultSlots,
@@ -127,9 +128,29 @@ export function MaterialStudio() {
   }, [])
 
   useEffect(() => {
-    const display = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif"
-    const sans = getComputedStyle(document.documentElement).getPropertyValue("--font-sans-kr").trim() || "sans-serif"
-    setFonts({ display, sans })
+    const korean = ["Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "sans-serif"]
+    const display = canvasFontStack(
+      getComputedStyle(document.documentElement).getPropertyValue("--font-display"),
+      korean,
+    )
+    const sans = canvasFontStack(
+      getComputedStyle(document.documentElement).getPropertyValue("--font-sans-kr"),
+      korean,
+    )
+    const apply = () => setFonts((current) => (
+      current.display === display && current.sans === sans ? current : { display, sans }
+    ))
+    apply()
+    const faces = [
+      `400 64px ${display}`,
+      `400 76px ${display}`,
+      `500 22px ${sans}`,
+      `700 32px ${sans}`,
+    ]
+    void Promise.all(faces.map((face) => document.fonts.load(face))).then(apply)
+    const onDone = () => apply()
+    document.fonts.addEventListener("loadingdone", onDone)
+    return () => document.fonts.removeEventListener("loadingdone", onDone)
   }, [])
 
   useEffect(() => {
@@ -150,7 +171,11 @@ export function MaterialStudio() {
     if (!ctx) return
 
     async function paint() {
-      await document.fonts.ready
+      await Promise.all([
+        document.fonts.load(`400 76px ${fonts.display}`),
+        document.fonts.load(`700 32px ${fonts.sans}`),
+        document.fonts.ready,
+      ]).catch(() => undefined)
       if (cancel) return
       const agentImage = await loadImage(iconCache.current, agent.image).catch(() => null)
       const portrait = draft.portrait ? await loadImage(iconCache.current, draft.portrait).catch(() => null) : null
@@ -230,7 +255,7 @@ export function MaterialStudio() {
       setStatus("이미지 파일만 올릴 수 있습니다.")
       return
     }
-    const portrait = await shrinkImage(file, 1400, "image/jpeg", 0.86)
+    const portrait = await shrinkImage(file, 1400)
     update({ portrait })
     setStatus("올린 그림으로 카드 상단을 채웁니다.")
   }
@@ -241,7 +266,7 @@ export function MaterialStudio() {
       setStatus("이미지 파일만 올릴 수 있습니다.")
       return
     }
-    const icon = await shrinkImage(file, 256, "image/webp", 0.9).catch(() => shrinkImage(file, 256, "image/jpeg", 0.9))
+    const icon = await shrinkImage(file, 256)
     patchSlot(index, { icon })
   }
 
@@ -621,7 +646,7 @@ function loadImage(cache: Map<string, HTMLImageElement>, src: string) {
   })
 }
 
-async function shrinkImage(file: File, max: number, type: string, quality: number) {
+async function shrinkImage(file: File, max: number) {
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement("canvas")
@@ -629,11 +654,27 @@ async function shrinkImage(file: File, max: number, type: string, quality: numbe
   canvas.height = Math.max(1, Math.round(bitmap.height * scale))
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("canvas")
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
+  const keepAlpha = imageHasAlpha(ctx, canvas.width, canvas.height)
+  const blob = keepAlpha
+    ? await canvasBlob(canvas, "image/webp", 0.92) ?? await canvasBlob(canvas, "image/png")
+    : await canvasBlob(canvas, "image/jpeg", 0.86)
   if (!blob) throw new Error("blob")
   return blobToDataUrl(blob)
+}
+
+function imageHasAlpha(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const { data } = ctx.getImageData(0, 0, width, height)
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] !== 255) return true
+  }
+  return false
+}
+
+function canvasBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
 function blobToDataUrl(blob: Blob) {

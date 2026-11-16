@@ -8,6 +8,7 @@ import {
   applySkillsMax,
   defaultSlots,
   elementTheme,
+  canvasFontStack,
   clampImagePlace,
   formatCount,
   frameLayout,
@@ -16,6 +17,14 @@ import {
   retargetSlots,
   statsFromBase,
 } from "./card-model"
+
+test("canvas font stack keeps a Korean fallback and does not quote generics", () => {
+  assert.equal(
+    canvasFontStack(`__Noto_Sans_KR_abc, __Noto_Sans_KR_Fallback_abc`, ["Malgun Gothic", "sans-serif"]),
+    `"__Noto_Sans_KR_abc", "Malgun Gothic", sans-serif`,
+  )
+  assert.equal(canvasFontStack("", ["sans-serif"]), "sans-serif")
+})
 
 test("image placement stays inside the slider range", () => {
   assert.deepEqual(clampImagePlace(undefined), { x: 0, y: 0, scale: 1 })

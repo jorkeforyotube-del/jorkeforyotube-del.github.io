@@ -27,6 +27,16 @@ function clampAxis(value: number | undefined, min: number, max: number, fallback
   return Math.min(max, Math.max(min, Math.round(number * 100) / 100))
 }
 
+const GENERIC_FAMILIES = new Set(["sans-serif", "serif", "monospace", "cursive", "fantasy", "system-ui"])
+
+/** 캔버스는 글꼴 스택의 첫 글꼴에 없는 한글을 빠뜨리므로, 한국어 글꼴을 뒤에 붙인다. */
+export function canvasFontStack(cssValue: string, fallbacks: string[]) {
+  const first = cssValue.split(",")[0]?.trim().replace(/^["']|["']$/g, "") ?? ""
+  const names = [first, ...fallbacks].map((name) => name.trim()).filter(Boolean)
+  const unique = [...new Set(names)]
+  return unique.map((name) => (GENERIC_FAMILIES.has(name) ? name : `"${name.replaceAll('"', "")}"`)).join(", ")
+}
+
 export type Rarity = "green" | "blue" | "purple" | "violet" | "gold" | "red" | "bronze"
 
 export type IconKind =
