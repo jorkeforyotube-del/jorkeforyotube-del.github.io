@@ -17,6 +17,8 @@ import {
   applyPromotion60,
   applySkillsMax,
   clearQuantities,
+  clampImagePlace,
+  defaultPlace,
   defaultSlots,
   getMaterial,
   materialChoices,
@@ -32,7 +34,10 @@ const STORAGE_KEY = "zzz-material-card-v1"
 type SaveShape = {
   agentId: number
   name: string
-  stars: number
+  rank: "S" | "A"
+  imageX: number
+  imageY: number
+  imageScale: number
   slots: CardSlot[]
   stats: StatChip[]
   footer1: string
@@ -48,10 +53,14 @@ function displayName(agent: Agent) {
 }
 
 function fresh(agent: Agent): SaveShape {
+  const place = defaultPlace()
   return {
     agentId: agent.id,
     name: displayName(agent),
-    stars: agent.rank === "S" ? 5 : 4,
+    rank: agent.rank,
+    imageX: place.x,
+    imageY: place.y,
+    imageScale: place.scale,
     slots: defaultSlots(agent.elements[0] ?? "물리", agent.specialty),
     stats: statsFromBase(baseStats[agent.id]),
     footer1: "",
@@ -88,10 +97,15 @@ export function MaterialStudio() {
           : undefined
         if (found && Array.isArray(saved.slots)) {
           const base = fresh(found)
+          const place = clampImagePlace({ x: saved.imageX, y: saved.imageY, scale: saved.imageScale })
           setDraft({
             ...base,
             ...saved,
             agentId: found.id,
+            rank: saved.rank === "A" || saved.rank === "S" ? saved.rank : found.rank,
+            imageX: place.x,
+            imageY: place.y,
+            imageScale: place.scale,
             slots: saved.slots.slice(0, MAX_SLOTS).flatMap((slot) => {
               if (!slot || typeof slot.materialId !== "string" || !getMaterial(slot.materialId)) return []
               const qty = Number(slot.qty)
@@ -151,8 +165,8 @@ export function MaterialStudio() {
       drawCard(ctx, {
         name: draft.name,
         element,
-        stars: draft.stars,
-        rank: agent.rank,
+        rank: draft.rank,
+        place: { x: draft.imageX, y: draft.imageY, scale: draft.imageScale },
         slots: draft.slots,
         stats: draft.stats,
         footer1: draft.footer1,
@@ -185,7 +199,7 @@ export function MaterialStudio() {
       ...current,
       agentId: next.id,
       name: displayName(next),
-      stars: next.rank === "S" ? 5 : 4,
+      rank: next.rank,
       slots: retargetSlots(current.slots, next.elements[0] ?? "물리", next.specialty),
       stats: statsFromBase(baseStats[next.id]),
     }))
@@ -316,16 +330,38 @@ export function MaterialStudio() {
                 카드 이름
                 <Input className="mt-1.5" value={draft.name} onChange={(event) => update({ name: event.target.value })} />
               </label>
-              <label className="block text-[11px] font-bold tracking-wide text-[#f4ee2a]">
-                별
-                <Input
-                  className="mt-1.5"
-                  inputMode="numeric"
-                  value={String(draft.stars)}
-                  onChange={(event) => update({ stars: clampStars(event.target.value) })}
-                />
-              </label>
+              <div className="text-[11px] font-bold tracking-wide text-[#f4ee2a]">
+                등급
+                <div className="mt-1.5 flex gap-2">
+                  {(["S", "A"] as const).map((rank) => (
+                    <Button
+                      key={rank}
+                      type="button"
+                      variant={draft.rank === rank ? "default" : "outline"}
+                      onClick={() => update({ rank })}
+                    >
+                      {rank}급
+                    </Button>
+                  ))}
+                </div>
+              </div>
             </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <PlaceSlider label="그림 가로" min={-500} max={500} value={draft.imageX} onChange={(imageX) => update({ imageX })} />
+              <PlaceSlider label="그림 세로" min={-400} max={400} value={draft.imageY} onChange={(imageY) => update({ imageY })} />
+              <PlaceSlider label="그림 크기" min={40} max={240} value={Math.round(draft.imageScale * 100)} onChange={(value) => update({ imageScale: value / 100 })} />
+            </div>
+            <Button
+              className="mt-3"
+              type="button"
+              variant="outline"
+              onClick={() => {
+                const place = defaultPlace()
+                update({ imageX: place.x, imageY: place.y, imageScale: place.scale })
+              }}
+            >
+              그림 위치 되돌리기
+            </Button>
             <label className="mt-4 inline-flex h-8 cursor-pointer items-center border-2 border-[#f4ee2a] bg-black px-2.5 text-sm font-bold text-white">
               상단 그림 올리기
               <input
@@ -542,10 +578,33 @@ function groupChoices(items: ReturnType<typeof materialChoices>) {
     .filter((group) => group.items.length)
 }
 
-function clampStars(value: string) {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed)) return 0
-  return Math.max(0, Math.min(6, Math.round(parsed)))
+function PlaceSlider({
+  label,
+  min,
+  max,
+  value,
+  onChange,
+}: {
+  label: string
+  min: number
+  max: number
+  value: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <label className="block text-[11px] font-bold tracking-wide text-[#f4ee2a]">
+      {label} {value}
+      <input
+        className="mt-1.5 block w-full accent-[#f4ee2a]"
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        aria-label={label}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
+  )
 }
 
 function loadImage(cache: Map<string, HTMLImageElement>, src: string) {

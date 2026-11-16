@@ -8,6 +8,7 @@ import {
   applySkillsMax,
   defaultSlots,
   elementTheme,
+  clampImagePlace,
   formatCount,
   frameLayout,
   getMaterial,
@@ -15,6 +16,12 @@ import {
   retargetSlots,
   statsFromBase,
 } from "./card-model"
+
+test("image placement stays inside the slider range", () => {
+  assert.deepEqual(clampImagePlace(undefined), { x: 0, y: 0, scale: 1 })
+  assert.deepEqual(clampImagePlace({ x: 900, y: -999, scale: 8 }), { x: 500, y: -400, scale: 2.4 })
+  assert.deepEqual(clampImagePlace({ x: 12.126, y: 0, scale: 1.5 }), { x: 12.13, y: 0, scale: 1.5 })
+})
 
 test("ellen materials use the published Korean names", () => {
   const slots = defaultSlots("얼음", "강공")
