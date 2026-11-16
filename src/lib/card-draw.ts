@@ -1,11 +1,13 @@
 import {
   CARD_H,
   CARD_W,
+  clampImagePlace,
   elementTheme,
   formatCount,
   frameLayout,
   getMaterial,
   type CardSlot,
+  type ImagePlace,
   type Rarity,
   type StatChip,
   type StatKind,
@@ -25,8 +27,8 @@ export type CardArt = {
 export type CardPaint = {
   name: string
   element: string
-  stars: number
   rank: "S" | "A"
+  place: ImagePlace
   slots: CardSlot[]
   stats: StatChip[]
   footer1: string
@@ -54,7 +56,7 @@ export function drawCard(
   const theme = elementTheme(paint.element)
   ctx.clearRect(0, 0, CARD_W, CARD_H)
   drawBackdrop(ctx, theme, paint.seed)
-  drawPortrait(ctx, art, theme)
+  drawPortrait(ctx, art, theme, clampImagePlace(paint.place))
   drawIdentity(ctx, paint, fonts, theme)
   drawSlots(ctx, paint.slots, art, fonts)
   drawStats(ctx, paint.stats, fonts)
@@ -95,18 +97,25 @@ function drawPortrait(
   ctx: CanvasRenderingContext2D,
   art: CardArt,
   theme: ReturnType<typeof elementTheme>,
+  place: ImagePlace,
 ) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, CARD_W, 880)
+  ctx.clip()
   if (art.portrait) {
-    coverImage(ctx, art.portrait, 0, 0, CARD_W, 860)
+    drawPlaced(ctx, art.portrait, 0, 0, CARD_W, 860, place, "cover")
   } else if (art.agent) {
-    ctx.save()
-    ctx.fillStyle = "rgba(0,0,0,0.28)"
-    ctx.beginPath()
-    ctx.ellipse(540, 700, 220, 36, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
-    containImage(ctx, art.agent, 160, 36, 760, 700, "bottom")
+    const fitted = placedRect(art.agent, 160, 36, 760, 700, place, "contain-bottom")
+    if (fitted) {
+      ctx.fillStyle = "rgba(0,0,0,0.28)"
+      ctx.beginPath()
+      ctx.ellipse(fitted.x + fitted.w / 2, fitted.y + fitted.h - 8, Math.min(220, fitted.w * 0.38), 28, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.drawImage(art.agent, fitted.x, fitted.y, fitted.w, fitted.h)
+    }
   }
+  ctx.restore()
 
   const fade = ctx.createLinearGradient(0, 520, 0, 900)
   fade.addColorStop(0, "rgba(5,5,8,0)")
@@ -131,27 +140,18 @@ function drawIdentity(
   fonts: CardFonts,
   theme: ReturnType<typeof elementTheme>,
 ) {
-  if (paint.stars > 0) {
-    const count = Math.max(0, Math.min(6, Math.round(paint.stars)))
-    const starTop = 78
-    const starGap = 34
-    const rankY = starTop + (count - 1) * starGap + 36
-    const boxH = rankY - 40 + 26
-    roundRect(ctx, 40, 40, 72, boxH, 16)
-    ctx.fillStyle = "rgba(8,8,12,0.72)"
-    ctx.fill()
-    ctx.lineWidth = 2
-    ctx.strokeStyle = "rgba(255,214,120,0.85)"
-    ctx.stroke()
-    for (let i = 0; i < count; i += 1) {
-      fillStar(ctx, 76, starTop + i * starGap, 11, "#ffe08a", "#c4882a")
-    }
-    ctx.font = `400 22px ${fonts.display}`
-    ctx.fillStyle = paint.rank === "S" ? "#ffe08a" : "#d0b0ff"
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.fillText(paint.rank, 76, rankY)
-  }
+  const sRank = paint.rank === "S"
+  roundRect(ctx, 40, 40, 88, 96, 16)
+  ctx.fillStyle = "rgba(8,8,12,0.78)"
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = sRank ? "rgba(255,214,120,0.95)" : "rgba(208,176,255,0.95)"
+  ctx.stroke()
+  ctx.font = `400 58px ${fonts.display}`
+  ctx.fillStyle = sRank ? "#ffe08a" : "#d7c2ff"
+  ctx.textAlign = "center"
+  ctx.textBaseline = "middle"
+  ctx.fillText(paint.rank, 84, 88)
 
   if (paint.showMark) drawMark(ctx, fonts)
 
@@ -638,20 +638,38 @@ function roundRect(
   ctx.closePath()
 }
 
-function coverImage(
+function drawPlaced(
   ctx: CanvasRenderingContext2D,
   image: CanvasImageSource,
   x: number,
   y: number,
   w: number,
   h: number,
+  place: ImagePlace,
+  mode: "cover" | "contain-bottom",
+) {
+  const fitted = placedRect(image, x, y, w, h, place, mode)
+  if (!fitted) return
+  ctx.drawImage(image, fitted.x, fitted.y, fitted.w, fitted.h)
+}
+
+function placedRect(
+  image: CanvasImageSource,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  place: ImagePlace,
+  mode: "cover" | "contain-bottom",
 ) {
   const size = sourceSize(image)
-  if (!size) return
-  const scale = Math.max(w / size.w, h / size.h)
-  const dw = size.w * scale
-  const dh = size.h * scale
-  ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
+  if (!size) return null
+  const fit = mode === "cover" ? Math.max(w / size.w, h / size.h) : Math.min(w / size.w, h / size.h)
+  const dw = size.w * fit * place.scale
+  const dh = size.h * fit * place.scale
+  const dx = x + (w - dw) / 2 + place.x
+  const dy = mode === "contain-bottom" ? y + h - dh + place.y : y + (h - dh) / 2 + place.y
+  return { x: dx, y: dy, w: dw, h: dh }
 }
 
 function containImage(

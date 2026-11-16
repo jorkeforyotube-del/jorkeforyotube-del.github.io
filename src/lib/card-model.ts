@@ -5,6 +5,38 @@ export const CARD_H = 1680
 export const MAX_SLOTS = 16
 export const MAX_QTY = 999_999_999
 
+export type ImagePlace = {
+  x: number
+  y: number
+  scale: number
+}
+
+export const defaultPlace = (): ImagePlace => ({ x: 0, y: 0, scale: 1 })
+
+export function clampImagePlace(place: Partial<ImagePlace> | undefined): ImagePlace {
+  return {
+    x: clampAxis(place?.x, -500, 500, 0),
+    y: clampAxis(place?.y, -400, 400, 0),
+    scale: clampAxis(place?.scale, 0.4, 2.4, 1),
+  }
+}
+
+function clampAxis(value: number | undefined, min: number, max: number, fallback: number) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return fallback
+  return Math.min(max, Math.max(min, Math.round(number * 100) / 100))
+}
+
+const GENERIC_FAMILIES = new Set(["sans-serif", "serif", "monospace", "cursive", "fantasy", "system-ui"])
+
+/** 캔버스는 글꼴 스택의 첫 글꼴에 없는 한글을 빠뜨리므로, 한국어 글꼴을 뒤에 붙인다. */
+export function canvasFontStack(cssValue: string, fallbacks: string[]) {
+  const first = cssValue.split(",")[0]?.trim().replace(/^["']|["']$/g, "") ?? ""
+  const names = [first, ...fallbacks].map((name) => name.trim()).filter(Boolean)
+  const unique = [...new Set(names)]
+  return unique.map((name) => (GENERIC_FAMILIES.has(name) ? name : `"${name.replaceAll('"', "")}"`)).join(", ")
+}
+
 export type Rarity = "green" | "blue" | "purple" | "violet" | "gold" | "red" | "bronze"
 
 export type IconKind =
