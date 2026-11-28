@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import Image from "next/image"
+import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LoadoutPanel } from "@/components/loadout"
+import { CharacterBoard } from "@/components/character-board"
+import { DiskForm } from "@/components/disk-form"
 import { MenuSelect } from "@/components/menu-select"
 import { AgentPicker, WeaponPicker } from "@/components/picker"
 import { agents } from "@/data/agents"
@@ -18,20 +20,13 @@ import {
   prefixes,
   type CommandResult,
 } from "@/lib/commands"
-import {
-  diskSets,
-  diskStats,
-  formatMain,
-  formatSub,
-  mainOptions,
-} from "@/lib/disks"
-import { loadPresets, writePresets, type DiskPiece, type DiskPreset } from "@/lib/presets"
+import { blankPiece, type DiskPiece } from "@/lib/presets"
 
-type Tab = "disk" | "weapon" | "talent" | "random"
-type Sub = { index: number; adds: string }
+type Tab = "character" | "disk" | "weapon" | "talent" | "random"
 type QueueItem = { title: string; command: string }
 
 const tabs: { id: Tab; label: string }[] = [
+  { id: "character", label: "캐릭터" },
   { id: "disk", label: "디스크" },
   { id: "weapon", label: "W-엔진" },
   { id: "talent", label: "돌파" },
@@ -59,19 +54,18 @@ function Field({
 export function Studio() {
   const [uid, setUid] = useState("666")
   const [prefix, setPrefix] = useState<string>(prefixes[0])
-  const [tab, setTab] = useState<Tab>("weapon")
-  const [setId, setSetId] = useState("341")
+  const [tab, setTab] = useState<Tab>("character")
   const [setQuery, setSetQuery] = useState("")
   const [slot, setSlot] = useState("1")
-  const [star, setStar] = useState("5")
-  const [diskLevel, setDiskLevel] = useState("15")
-  const [mainIndex, setMainIndex] = useState(0)
-  const [subs, setSubs] = useState<Sub[]>([
-    { index: 9, adds: "2" },
-    { index: 4, adds: "1" },
-    { index: 1, adds: "1" },
-    { index: 11, adds: "1" },
-  ])
+  const [piece, setPiece] = useState<DiskPiece>({
+    ...blankPiece(),
+    subs: [
+      { index: 9, adds: "2" },
+      { index: 4, adds: "1" },
+      { index: 1, adds: "1" },
+      { index: 11, adds: "1" },
+    ],
+  })
   const [weaponId, setWeaponId] = useState("14158")
   const [weaponLevel, setWeaponLevel] = useState("60")
   const [weaponRarity, setWeaponRarity] = useState("5")
@@ -81,119 +75,6 @@ export function Studio() {
   const [amount, setAmount] = useState("10")
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [status, setStatus] = useState("")
-  const [pieces, setPieces] = useState<Record<string, DiskPiece>>({})
-  const [outfitId, setOutfitId] = useState("1581")
-  const [presets, setPresets] = useState<DiskPreset[]>([])
-  const [presetName, setPresetName] = useState("")
-
-  const mains = useMemo(() => mainOptions(Number(slot)), [slot])
-  useEffect(() => {
-    if (!mains.some((item) => item.index === mainIndex)) {
-      setMainIndex(mains[0]?.index ?? 0)
-    }
-  }, [mains, mainIndex])
-
-  useEffect(() => {
-    setPresets(loadPresets())
-  }, [])
-
-  const currentPiece = useMemo<DiskPiece>(() => ({
-    setId,
-    level: diskLevel,
-    star,
-    mainIndex,
-    subs,
-  }), [setId, diskLevel, star, mainIndex, subs])
-
-  useEffect(() => {
-    setPieces((current) => ({ ...current, [slot]: currentPiece }))
-  }, [slot, currentPiece])
-
-  function openSlot(next: string) {
-    const piece = pieces[next]
-    setSlot(next)
-    if (!piece) {
-      const options = mainOptions(Number(next))
-      setDiskLevel("15")
-      setStar("5")
-      setMainIndex(options[0]?.index ?? 0)
-      setSubs([
-        { index: -1, adds: "0" },
-        { index: -1, adds: "0" },
-        { index: -1, adds: "0" },
-        { index: -1, adds: "0" },
-      ])
-      return
-    }
-    setSetId(piece.setId)
-    setDiskLevel(piece.level)
-    setStar(piece.star)
-    setMainIndex(piece.mainIndex)
-    setSubs(piece.subs)
-  }
-
-  function copyLoadout() {
-    const lines: string[] = []
-    for (const n of ["1", "2", "3", "4", "5", "6"]) {
-      const piece = n === slot ? currentPiece : pieces[n]
-      if (!piece) continue
-      const result = buildDisk({
-        uid,
-        prefix,
-        rarity: "4",
-        slot: n,
-        ...piece,
-      })
-      if (!result.errors.length) lines.push(result.command)
-    }
-    if (!lines.length) {
-      setStatus("복사할 디스크가 없습니다.")
-      return
-    }
-    void copy(lines.join("\n"), `${lines.length}개 디스크 명령을 한 번에 복사했습니다.`)
-  }
-
-  function savePreset() {
-    const outfit = agents.find((item) => String(item.id) === outfitId)
-    const name = presetName.trim() || `${outfit?.name ?? "캐릭터"} 디스크`
-    const next: DiskPreset = {
-      id: `${Date.now()}`,
-      name,
-      characterId: Number(outfitId),
-      pieces: { ...pieces, [slot]: currentPiece },
-      savedAt: Date.now(),
-    }
-    const list = [next, ...presets]
-    setPresets(list)
-    writePresets(list)
-    setPresetName("")
-    setStatus(`「${name}」을 이 브라우저에 저장했습니다.`)
-  }
-
-  function loadPreset(preset: DiskPreset) {
-    setOutfitId(String(preset.characterId))
-    setPieces(preset.pieces)
-    const slotKey = preset.pieces["1"] ? "1" : Object.keys(preset.pieces)[0]
-    const piece = slotKey ? preset.pieces[slotKey] : undefined
-    if (piece && slotKey) openSlotFrom(slotKey, piece)
-    setStatus(`「${preset.name}」을 불러왔습니다.`)
-  }
-
-  function openSlotFrom(next: string, piece: DiskPiece) {
-    setSlot(next)
-    setSetId(piece.setId)
-    setDiskLevel(piece.level)
-    setStar(piece.star)
-    setMainIndex(piece.mainIndex)
-    setSubs(piece.subs)
-  }
-
-  function deletePreset(id: string) {
-    const list = presets.filter((preset) => preset.id !== id)
-    setPresets(list)
-    writePresets(list)
-    setStatus("프리셋을 지웠습니다.")
-  }
 
   const weapon = weapons.find((item) => String(item.id) === weaponId)
   const agent = agents.find((item) => String(item.id) === characterId)
@@ -206,14 +87,19 @@ export function Studio() {
       return buildDisk({
         uid,
         prefix,
-        setId,
         rarity: "4",
         slot,
-        star,
-        level: diskLevel,
-        mainIndex,
-        subs,
+        ...piece,
       })
+    }
+    if (tab === "character") {
+      return {
+        command: "캐릭터 탭에서 넣은 항목만 명령으로 나옵니다.",
+        errors: [],
+        warnings: [],
+        summary: "돌파, W-엔진, 디스크를 캐릭터에게 넣은 뒤 그 목록을 복사합니다.",
+        kind: "CHARACTER",
+      }
     }
     if (tab === "weapon") {
       return buildWeapon({
@@ -233,12 +119,8 @@ export function Studio() {
     tab,
     uid,
     prefix,
-    setId,
     slot,
-    star,
-    diskLevel,
-    mainIndex,
-    subs,
+    piece,
     weaponId,
     weaponLevel,
     weaponRarity,
@@ -267,18 +149,6 @@ export function Studio() {
     }
   }
 
-  const filteredSets = diskSets.filter((set) => {
-    const q = setQuery.trim().toLowerCase()
-    if (!q) return true
-    return `${set.id} ${set.name} ${set.alias ?? ""} ${set.twoPiece} ${set.fourPiece}`.toLowerCase().includes(q)
-      || String(set.id) === setId
-  })
-  const selectedSet = diskSets.find((set) => String(set.id) === setId) ?? diskSets[0]
-  const mainView = formatMain(mainIndex, Number(diskLevel) || 0)
-  const subStats = diskStats
-    .map((stat, index) => ({ stat, index }))
-    .filter(({ stat }) => stat.sub != null)
-
   return (
     <div className="zzz-shell min-h-screen text-white">
       <div className="zzz-hazard" aria-hidden />
@@ -286,9 +156,14 @@ export function Studio() {
         <div>
           <p className="text-[11px] font-bold tracking-[0.35em] text-[#f4ee2a]">NEW ERIDU // PROXY</p>
           <h1 className="mt-1 text-4xl text-white sm:text-5xl">명령 콘솔</h1>
-          <p className="mt-2 max-w-xl text-sm text-[#d6d6d6]">디스크, W-엔진, 돌파를 고르면 ctl 명령이 바로 나옵니다.</p>
+          <p className="mt-2 max-w-xl text-sm text-[#d6d6d6]">캐릭터를 고른 뒤 돌파, W-엔진, 디스크를 그 캐릭터에게만 넣습니다.</p>
         </div>
-        <Badge>오프라인 · 명령만 생성</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/card" className="inline-flex h-8 items-center border-2 border-[#f4ee2a] bg-black px-2.5 text-sm font-bold text-white hover:bg-[#f4ee2a] hover:text-black">
+            재료 카드
+          </Link>
+          <Badge>오프라인 · 명령만 생성</Badge>
+        </div>
       </header>
 
       <main className="mx-auto grid max-w-[1300px] gap-6 px-4 py-7 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] lg:px-7">
@@ -330,172 +205,38 @@ export function Studio() {
               ))}
             </div>
 
+            {tab === "character" ? (
+              <CharacterBoard uid={uid} prefix={prefix} onStatus={setStatus} />
+            ) : null}
+
             {tab === "disk" ? (
               <div className="space-y-4">
-                <h2 className="text-lg font-medium">디스크 만들기</h2>
-                <LoadoutPanel
-                  characterId={outfitId}
-                  onCharacterId={setOutfitId}
-                  pieces={{ ...pieces, [slot]: currentPiece }}
-                  activeSlot={slot}
-                  onSlot={openSlot}
-                  onCopyAll={copyLoadout}
-                  presets={presets}
-                  presetName={presetName}
-                  onPresetName={setPresetName}
-                  onSave={savePreset}
-                  onLoad={loadPreset}
-                  onDelete={deletePreset}
+                <h2 className="text-lg font-medium">디스크 하나만 만들기</h2>
+                <p className="text-xs leading-relaxed text-[#d6d6d6]">
+                  캐릭터에게 넣지 않고, 지금 구성의 명령 한 줄만 만듭니다. 여러 칸은 캐릭터 탭에서 넣으세요.
+                </p>
+                <DiskForm
+                  piece={piece}
+                  slot={slot}
+                  query={setQuery}
+                  onQuery={setSetQuery}
+                  onSlot={setSlot}
+                  onPiece={setPiece}
                 />
-                <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                  <Field label="세트 검색">
-                    <Input
-                      value={setQuery}
-                      placeholder="이름 또는 ID"
-                      onChange={(event) => setSetQuery(event.target.value)}
-                    />
-                  </Field>
-                  <Button type="button" variant="outline" onClick={() => setSetQuery("")}>필터 초기화</Button>
-                </div>
-                <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
-                  {filteredSets.length === 0 ? (
-                    <p className="col-span-full rounded-xl border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
-                      조건에 맞는 세트가 없습니다.
-                    </p>
-                  ) : (
-                    filteredSets.map((set) => {
-                      const selected = String(set.id) === setId
-                      return (
-                        <button
-                          key={set.id}
-                          type="button"
-                          onClick={() => setSetId(String(set.id))}
-                          className={`flex items-center gap-2 border-2 p-2 text-left ${
-                            selected ? "border-[#f4ee2a] bg-black" : "border-[#2a2a2a] bg-black hover:border-white"
-                          }`}
-                        >
-                          <Image src={set.image} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-foreground">{set.name}</span>
-                            <span className="block truncate text-[11px] text-muted-foreground">{set.id} · {set.twoPiece}</span>
-                          </span>
-                        </button>
-                      )
-                    })
-                  )}
-                </div>
-                {selectedSet ? (
-                  <div className="border-2 border-[#f4ee2a] bg-black p-3 text-sm leading-relaxed">
-                    <div className="flex items-center gap-3">
-                      <Image src={selectedSet.image} alt="" width={56} height={56} className="size-14 object-contain" />
-                      <div>
-                        <p className="font-semibold">{selectedSet.name}</p>
-                        <p className="text-xs text-muted-foreground">세트 {selectedSet.id}</p>
-                      </div>
-                    </div>
-                    <p className="mt-3"><span className="font-semibold">2세트</span> {selectedSet.twoPiece}</p>
-                    <p className="mt-1"><span className="font-semibold">4세트</span> {selectedSet.fourPiece}</p>
-                    {selectedSet.source === "beta" ? (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        가챠베이스 베타 문구입니다. 한국어 텍스트맵에는 아직 없습니다.
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label="디스크 등급">
-                    <MenuSelect
-                      label="디스크 등급"
-                      value="4"
-                      disabled
-                      onValueChange={() => {}}
-                      options={[{ value: "4", label: "S등급 (코드 4)" }]}
-                    />
-                  </Field>
-                  <Field label="장착 슬롯">
-                    <MenuSelect
-                      label="장착 슬롯"
-                      value={slot}
-                      onValueChange={openSlot}
-                      options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n}번` }))}
-                    />
-                  </Field>
-                  <Field label="Star (S등급 고정)">
-                    <Input value={star} inputMode="numeric" onChange={(event) => setStar(event.target.value)} />
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="디스크 레벨">
-                    <MenuSelect
-                      label="디스크 레벨"
-                      value={diskLevel}
-                      onValueChange={setDiskLevel}
-                      options={Array.from({ length: 16 }, (_, n) => ({ value: String(n), label: `Lv. ${n}` }))}
-                    />
-                  </Field>
-                  <Field label="주옵션">
-                    <MenuSelect
-                      label="주옵션"
-                      value={String(mainIndex)}
-                      onValueChange={(next) => setMainIndex(Number(next))}
-                      options={mains.map(({ stat, index }) => ({ value: String(index), label: `${stat.name} · ${stat.id}` }))}
-                    />
-                  </Field>
-                </div>
-                <Field label="주옵션 수치 (자동)" hint={mainView.note}>
-                  <Input value={mainView.display} readOnly />
-                </Field>
-                <h3 className="text-sm font-medium">부옵션 <span className="font-normal text-muted-foreground">최대 4개 · 미사용 선택 가능</span></h3>
-                {subs.map((sub, i) => {
-                  const view = sub.index >= 0 ? formatSub(sub.index, Number(sub.adds) || 0) : null
-                  return (
-                    <div key={i} className="grid gap-2 border-b py-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr]">
-                      <Field label={`옵션 ${i + 1}`}>
-                        <MenuSelect
-                          label={`옵션 ${i + 1}`}
-                          value={String(sub.index)}
-                          onValueChange={(next) => {
-                            const index = Number(next)
-                            setSubs((current) => current.map((item, at) => (at === i ? { ...item, index } : item)))
-                          }}
-                          options={[
-                            { value: "-1", label: "사용 안 함" },
-                            ...subStats.map(({ stat, index }) => ({ value: String(index), label: stat.name })),
-                          ]}
-                        />
-                      </Field>
-                      <Field label="강화 횟수">
-                        <MenuSelect
-                          label="강화 횟수"
-                          value={sub.adds}
-                          disabled={sub.index < 0}
-                          onValueChange={(adds) => {
-                            setSubs((current) => current.map((item, at) => (at === i ? { ...item, adds } : item)))
-                          }}
-                          options={[0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `+${n}회` }))}
-                        />
-                      </Field>
-                      <Field label="자동 합산 값" hint={view ? view.note : "미사용"}>
-                        <Input value={view ? String(view.total) : "—"} readOnly />
-                      </Field>
-                    </div>
-                  )
-                })}
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    setSetId("341")
                     setSlot("1")
-                    setStar("5")
-                    setDiskLevel("15")
-                    setMainIndex(0)
-                    setSubs([
-                      { index: 9, adds: "2" },
-                      { index: 4, adds: "1" },
-                      { index: 1, adds: "1" },
-                      { index: 11, adds: "1" },
-                    ])
+                    setPiece({
+                      ...blankPiece(),
+                      subs: [
+                        { index: 9, adds: "2" },
+                        { index: 4, adds: "1" },
+                        { index: 1, adds: "1" },
+                        { index: 11, adds: "1" },
+                      ],
+                    })
                     setStatus("예시 구성과 강화 횟수를 불러왔습니다.")
                   }}
                 >
@@ -664,23 +405,29 @@ export function Studio() {
                 <h2 className="text-lg font-medium">02 / 명령어 미리보기</h2>
                 <Badge variant="secondary">{built.kind}</Badge>
               </div>
-              <pre className="zzz-code">
-                {built.command}
-              </pre>
+              {tab === "character" ? (
+                <p className="text-sm leading-relaxed text-[#d6d6d6]">
+                  캐릭터에게 넣은 돌파, W-엔진, 디스크 명령은 왼쪽 카드 아래에 모입니다.
+                </p>
+              ) : (
+                <pre className="zzz-code">
+                  {built.command}
+                </pre>
+              )}
               <div className="mt-2 space-y-1 text-xs text-red-300">
                 {built.errors.map((error) => <p key={error}>{error}</p>)}
                 {built.warnings.map((warning) => <p key={warning} className="text-amber-200">참고: {warning}</p>)}
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button type="button" disabled={built.errors.length > 0} onClick={() => copy(built.command)}>
+                <Button type="button" disabled={tab === "character" || built.errors.length > 0} onClick={() => copy(built.command)}>
                   명령어 복사
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={built.errors.length > 0}
+                  disabled={tab === "character" || built.errors.length > 0}
                   onClick={() => {
-                    const title = { disk: "디스크", weapon: "W-엔진", talent: "돌파", random: "랜덤 디스크" }[tab]
+                    const title = { character: "캐릭터", disk: "디스크", weapon: "W-엔진", talent: "돌파", random: "랜덤 디스크" }[tab]
                     setQueue((current) => [...current, { title, command: built.command }])
                     setStatus("명령어를 목록에 추가했습니다.")
                   }}

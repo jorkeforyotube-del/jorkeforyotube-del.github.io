@@ -17,6 +17,17 @@ const bare = {
   ],
 }
 
+test("secilia headline matches the 3.5.0 gachabase card", () => {
+  const sheet = statSheet(1671, {})
+  const find = (label: string) => sheet.rows.find((row) => row.label === label)
+  assert.equal(find("HP")?.base, "8609")
+  assert.equal(find("공격력")?.base, "758")
+  assert.equal(find("방어력")?.base, "594")
+  assert.equal(find("치명타 확률")?.base, "19.4%")
+  assert.equal(find("이상 마스터리")?.base, "92")
+  assert.equal(find("이상 장악")?.base, "93")
+})
+
 test("anby headline matches the level 60 gachabase card", () => {
   const sheet = statSheet(1011, {})
   const find = (label: string) => sheet.rows.find((row) => row.label === label)

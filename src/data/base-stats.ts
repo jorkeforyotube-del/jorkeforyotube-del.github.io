@@ -16,6 +16,8 @@ export type BaseStat = {
 }
 
 export const baseStats: Record<number, BaseStat> = {
+  // 세실리아. v3.5.0 가챠베이스 상단. Anomaly Mastery 93, Anomaly Proficiency 92.
+  1671: { id: 1671, hp: 8609, atk: 758, def: 594, impact: 83, cr: 19.4, cd: 50.0, am: 93, ap: 92, er: 1.2, penPct: 0, hpPct: 0, atkPct: 0 },
   // 피닉스
   1641: { id: 1641, hp: 7673, atk: 872, def: 612, impact: 86, cr: 5.0, cd: 50.0, am: 152, ap: 118, er: 1.2, penPct: 0, hpPct: 0, atkPct: 0 },
   // 세베리안

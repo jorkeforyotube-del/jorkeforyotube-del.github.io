@@ -1,4 +1,5 @@
 import { diskStats, type DiskStat } from "./disks"
+import type { DiskPiece } from "./presets"
 
 export const prefixes = ["zig build ctl --", "ctl --"] as const
 
@@ -169,6 +170,56 @@ export function buildRandom(input: {
     summary: "선택한 UID에 대한 랜덤 디스크 생성 명령어입니다.",
     kind: "RANDOM EQUIP",
   }
+}
+
+export function characterBundle(input: {
+  uid: string
+  prefix: string
+  characterId: string
+  talent: string
+  weaponId: string
+  weaponLevel: string
+  weaponRarity: string
+  refine: string
+  pieces: Record<string, DiskPiece>
+}) {
+  const talent = buildTalent({
+    uid: input.uid,
+    prefix: input.prefix,
+    characterId: input.characterId,
+    talent: input.talent,
+  })
+  const lines: { title: string; command: string }[] = []
+  const errors = [...talent.errors]
+  if (!talent.errors.length) {
+    lines.push({ title: "돌파", command: talent.command })
+  }
+  if (input.weaponId.trim()) {
+    const weapon = buildWeapon({
+      uid: input.uid,
+      prefix: input.prefix,
+      weaponId: input.weaponId,
+      level: input.weaponLevel,
+      rarity: input.weaponRarity,
+      refine: input.refine,
+    })
+    errors.push(...weapon.errors)
+    if (!weapon.errors.length) lines.push({ title: "W-엔진", command: weapon.command })
+  }
+  for (const slot of ["1", "2", "3", "4", "5", "6"]) {
+    const piece = input.pieces[slot]
+    if (!piece) continue
+    const disk = buildDisk({
+      uid: input.uid,
+      prefix: input.prefix,
+      rarity: "4",
+      slot,
+      ...piece,
+    })
+    errors.push(...disk.errors)
+    if (!disk.errors.length) lines.push({ title: `디스크 ${slot}`, command: disk.command })
+  }
+  return { lines, errors }
 }
 
 export function exampleDisk(uid: string, prefix: string) {
