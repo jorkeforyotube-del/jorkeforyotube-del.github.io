@@ -4,7 +4,8 @@
  * 전용 캐릭터(exclusiveId)는 가챠베이스 W-Engine 페이지의 "OO Exclusive"와
  * 같은 게임 데이터 필드다. 이름이 비어 있으면 범용 엔진이다.
  * 한국어 이름은 공식 텍스트맵, 아이콘은 public/wengines · public/agents.
- * beta 엔진(14160, 14165, 14166, 14167)은 가챠베이스 베타 이름이며 공식 아이콘이 없으면 전용 캐릭터 초상을 쓴다.
+ * beta 엔진(14160, 14165, 14166, 14167, 13024)은 가챠베이스 베타 이름이다.
+ * 공식 아이콘이 없으면 전용 캐릭터 초상이나 이름 표식을 쓴다.
  * 항목을 고치거나 빼려면 이 배열을 직접 수정하면 화면에 바로 반영된다.
  */
 
@@ -36,7 +37,19 @@ export const weapons: Weapon[] = [
     exclusiveId: 1671,
     exclusiveName: "세실리아",
     commandRarity: 5,
-    image: "/wengines/14167.png",
+    image: "/wengines/14167.webp",
+    beta: true,
+  },
+  {
+    id: 13024,
+    name: "퍼펙트 오디언스",
+    rank: "A",
+    specialty: "지원",
+    specialtyKey: "Support",
+    exclusiveId: null,
+    exclusiveName: null,
+    commandRarity: 4,
+    image: "/wengines/13024.png",
     beta: true,
   },
   {

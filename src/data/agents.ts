@@ -34,7 +34,7 @@ export const agents: Agent[] = [
     specialtyKey: "Support",
     elements: ["바람"],
     weaponId: 14167,
-    image: "/agents/secilia.png",
+    image: "/agents/secilia.webp",
     beta: true,
   },
   {
