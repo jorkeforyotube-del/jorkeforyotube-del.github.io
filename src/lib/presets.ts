@@ -22,6 +22,10 @@ export type CharacterKit = {
   weaponRarity: string
   refine: string
   pieces: Record<string, DiskPiece>
+  /** 1.zon 레벨. 명령어 키트에는 없다. */
+  level?: string
+  /** 1.zon 승급(rank) 1~6. */
+  promotion?: string
 }
 
 export function emptyKit(): CharacterKit {
@@ -52,6 +56,21 @@ export function blankPiece(): DiskPiece {
 
 const KEY = "zzz-studio-presets-v1"
 const KIT_KEY = "zzz-studio-kits-v1"
+export const ZON_KIT_KEY = "zzz-studio-zon-kits-v1"
+
+/** 1.zon 기본값. 원본 세이브가 60레벨 6승급, 시네마 6, 정제 5다. */
+export function zonKit(): CharacterKit {
+  return {
+    talent: "6",
+    weaponId: "",
+    weaponLevel: "60",
+    weaponRarity: "5",
+    refine: "5",
+    level: "60",
+    promotion: "6",
+    pieces: {},
+  }
+}
 
 export function loadPresets(): DiskPreset[] {
   if (typeof window === "undefined") return []
@@ -70,10 +89,10 @@ export function writePresets(presets: DiskPreset[]) {
   window.localStorage.setItem(KEY, JSON.stringify(presets))
 }
 
-export function loadKits(): Record<string, CharacterKit> {
+export function loadKits(key = KIT_KEY): Record<string, CharacterKit> {
   if (typeof window === "undefined") return {}
   try {
-    const raw = window.localStorage.getItem(KIT_KEY)
+    const raw = window.localStorage.getItem(key)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Record<string, CharacterKit>
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {}
@@ -83,6 +102,6 @@ export function loadKits(): Record<string, CharacterKit> {
   }
 }
 
-export function writeKits(kits: Record<string, CharacterKit>) {
-  window.localStorage.setItem(KIT_KEY, JSON.stringify(kits))
+export function writeKits(kits: Record<string, CharacterKit>, key = KIT_KEY) {
+  window.localStorage.setItem(key, JSON.stringify(kits))
 }

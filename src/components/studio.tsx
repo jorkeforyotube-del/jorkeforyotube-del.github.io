@@ -159,6 +159,9 @@ export function Studio() {
           <p className="mt-2 max-w-xl text-sm text-[#d6d6d6]">캐릭터를 고른 뒤 돌파, W-엔진, 디스크를 그 캐릭터에게만 넣습니다.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/zon" className="inline-flex h-8 items-center border-2 border-[#f4ee2a] bg-black px-2.5 text-sm font-bold text-white hover:bg-[#f4ee2a] hover:text-black">
+            1.zon
+          </Link>
           <Link href="/card" className="inline-flex h-8 items-center border-2 border-[#f4ee2a] bg-black px-2.5 text-sm font-bold text-white hover:bg-[#f4ee2a] hover:text-black">
             재료 카드
           </Link>

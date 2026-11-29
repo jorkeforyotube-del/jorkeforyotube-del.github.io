@@ -45,10 +45,20 @@ export function CharacterBoard({
   uid,
   prefix,
   onStatus,
+  storageKey,
+  freshKit = emptyKit,
+  showCommands = true,
+  showWeaponMeta = true,
+  showGrowth = false,
 }: {
   uid: string
   prefix: string
   onStatus: (message: string) => void
+  storageKey?: string
+  freshKit?: () => CharacterKit
+  showCommands?: boolean
+  showWeaponMeta?: boolean
+  showGrowth?: boolean
 }) {
   const [characterId, setCharacterId] = useState("1671")
   const [kits, setKits] = useState<Record<string, CharacterKit>>({})
@@ -62,7 +72,7 @@ export function CharacterBoard({
   const [presetName, setPresetName] = useState("")
 
   useEffect(() => {
-    const loaded = loadKits()
+    const loaded = loadKits(storageKey)
     setKits(loaded)
     setPresets(loadPresets())
     const saved = loaded["1671"]?.pieces["1"]
@@ -71,11 +81,11 @@ export function CharacterBoard({
   }, [])
 
   useEffect(() => {
-    if (ready) writeKits(kits)
-  }, [kits, ready])
+    if (ready) writeKits(kits, storageKey)
+  }, [kits, ready, storageKey])
 
   const agent = agents.find((item) => String(item.id) === characterId)
-  const kit = kits[characterId] ?? emptyKit()
+  const kit = kits[characterId] ?? freshKit()
   const weapon = weapons.find((item) => String(item.id) === kit.weaponId)
   const signature = agent?.weaponId
     ? weapons.find((item) => item.id === agent.weaponId)
@@ -90,7 +100,7 @@ export function CharacterBoard({
 
   function updateKit(patch: Partial<CharacterKit>) {
     setKits((current) => {
-      const prev = current[characterId] ?? emptyKit()
+      const prev = current[characterId] ?? freshKit()
       return { ...current, [characterId]: { ...prev, ...patch } }
     })
   }
@@ -194,6 +204,34 @@ export function CharacterBoard({
           </div>
         </div>
 
+        {showGrowth ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="text-[11px] font-bold text-[#f4ee2a]">
+              레벨
+              <Input
+                className="mt-1.5"
+                value={kit.level ?? "60"}
+                inputMode="numeric"
+                onChange={(event) => updateKit({ level: event.target.value })}
+              />
+            </label>
+            <label className="text-[11px] font-bold text-[#f4ee2a]">
+              승급
+              <Input
+                className="mt-1.5"
+                value={kit.promotion ?? "6"}
+                inputMode="numeric"
+                onChange={(event) => updateKit({ promotion: event.target.value })}
+              />
+            </label>
+          </div>
+        ) : null}
+        {showGrowth ? (
+          <p className="mt-2 text-xs leading-relaxed text-[#d6d6d6]">
+            승급 1은 1~10레벨, 그 다음은 10칸씩입니다. 6승급은 50~60. 돌파 숫자는 시네마(마인드스케이프)입니다.
+          </p>
+        ) : null}
+
         <p className="mt-4 text-[11px] font-bold tracking-wide text-[#f4ee2a]">돌파</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {[0, 1, 2, 3, 4, 5, 6].map((n) => (
@@ -256,25 +294,29 @@ export function CharacterBoard({
           ) : null}
         </div>
         {kit.weaponId ? (
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <label className="text-[11px] font-bold text-[#f4ee2a]">
-              레벨
-              <Input
-                className="mt-1.5"
-                value={kit.weaponLevel}
-                inputMode="numeric"
-                onChange={(event) => updateKit({ weaponLevel: event.target.value })}
-              />
-            </label>
-            <label className="text-[11px] font-bold text-[#f4ee2a]">
-              Rarity
-              <Input
-                className="mt-1.5"
-                value={kit.weaponRarity}
-                inputMode="numeric"
-                onChange={(event) => updateKit({ weaponRarity: event.target.value })}
-              />
-            </label>
+          <div className={`mt-3 grid gap-3 ${showWeaponMeta ? "sm:grid-cols-3" : "sm:grid-cols-1"}`}>
+            {showWeaponMeta ? (
+              <>
+                <label className="text-[11px] font-bold text-[#f4ee2a]">
+                  레벨
+                  <Input
+                    className="mt-1.5"
+                    value={kit.weaponLevel}
+                    inputMode="numeric"
+                    onChange={(event) => updateKit({ weaponLevel: event.target.value })}
+                  />
+                </label>
+                <label className="text-[11px] font-bold text-[#f4ee2a]">
+                  Rarity
+                  <Input
+                    className="mt-1.5"
+                    value={kit.weaponRarity}
+                    inputMode="numeric"
+                    onChange={(event) => updateKit({ weaponRarity: event.target.value })}
+                  />
+                </label>
+              </>
+            ) : null}
             <label className="text-[11px] font-bold text-[#f4ee2a]">
               정제
               <Input
@@ -382,7 +424,7 @@ export function CharacterBoard({
         {sheet.notes.map((note) => <p key={note}>{note}</p>)}
       </div>
 
-      <div className="space-y-2">
+      {showCommands ? <div className="space-y-2">
         <p className="text-[11px] font-bold tracking-wide text-[#f4ee2a]">이 캐릭터 명령</p>
         {bundle.errors.map((error) => <p key={error} className="text-xs text-red-300">{error}</p>)}
         {bundle.lines.length === 0 ? (
@@ -421,10 +463,10 @@ export function CharacterBoard({
               "돌파 명령만 복사했습니다.",
             )}
           >
-            돌파만
-          </Button>
+          돌파만
+        </Button>
         </div>
-      </div>
+      </div> : null}
 
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <Input

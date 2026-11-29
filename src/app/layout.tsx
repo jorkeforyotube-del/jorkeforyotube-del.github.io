@@ -26,7 +26,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={`dark ${display.variable} ${sans.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   )
 }
