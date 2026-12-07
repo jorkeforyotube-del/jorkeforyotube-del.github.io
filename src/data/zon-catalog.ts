@@ -1,9 +1,10 @@
 /** cecilia 1.zon이 읽는 영어 이름. scripts/build_zon_catalog.py 로 다시 만듭니다. */
 
 export const avatarZonName: Record<number, string> = {
+  1691: "Avatar_Female_Size01_Hugie_En",
   1671: "Avatar_Female_Size03_Secilia_En",
-  1661: "Avatar_Female_Size02_Robin_En",
-  1651: "Avatar_Female_Size03_Kafka_En",
+  1661: "Robin",
+  1651: "Kafka",
   1641: "Phoenix",
   1631: "Severian",
   1621: "Roxy",
@@ -70,6 +71,7 @@ export const avatarZonName: Record<number, string> = {
 }
 
 export const weaponZonName: Record<number, string> = {
+  14169: "...",
   14167: "Lost Pearl of the Ocean's Heart",
   13024: "Perfect Audience",
   14166: "Iridescent Starsong",

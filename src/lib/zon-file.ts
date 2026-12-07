@@ -1,3 +1,4 @@
+import { awakenLevels } from "@/data/awaken"
 import { agents } from "@/data/agents"
 import { avatarZonName, diskZonName, weaponZonName } from "@/data/zon-catalog"
 import { weapons } from "@/data/weapons"
@@ -122,7 +123,7 @@ function equipmentValue(kit: CharacterKit, who: string, errors: string[]) {
   return [".{", ...slots, "            }"].join("\n")
 }
 
-function patchAvatar(block: string, kit: CharacterKit, who: string, errors: string[]) {
+function patchAvatar(block: string, kit: CharacterKit, who: string, avatarId: number, errors: string[]) {
   const level = Number(kit.level ?? "60")
   const rank = Number(kit.promotion ?? "6")
   const unlocked = Number(kit.talent)
@@ -164,6 +165,18 @@ ${tab}
             }`)
   next = replaceValue(next, "weapon", weaponValue)
   next = replaceValue(next, "equipment", equipmentValue(kit, who, errors))
+  const awakeSteps = awakenLevels[avatarId]
+  if (awakeSteps && kit.awakeLevel != null) {
+    const awakeLevel = Number(kit.awakeLevel)
+    const awakeOn = Boolean(kit.awakeEnabled) && awakeLevel > 0
+    if (!Number.isInteger(awakeLevel) || (awakeLevel !== 0 && !awakeSteps.includes(awakeLevel))) {
+      errors.push(`${who} 잠재력 각성은 0 또는 ${awakeSteps.join(", ")}단계입니다.`)
+    } else if (kit.awakeEnabled && awakeLevel === 0) {
+      errors.push(`${who} 잠재력 각성을 켜려면 1단계 이상이어야 합니다.`)
+    } else {
+      next = replaceValue(next, "awake", `.{ .level = ${awakeLevel}, .enabled = ${awakeOn} }`)
+    }
+  }
   return { block: next, weaponName }
 }
 
@@ -202,7 +215,7 @@ export function buildPlayerZon(source: string, kits: Record<string, CharacterKit
     const kit = id ? kits[id] : undefined
     if (!name || !kit) return piece
     const who = agents.find((agent) => String(agent.id) === id)?.name ?? name
-    const patched = patchAvatar(piece, kit, who, errors)
+    const patched = patchAvatar(piece, kit, who, Number(id), errors)
     if (patched.weaponName) equipped.push(patched.weaponName)
     changed.push(who)
     return patched.block

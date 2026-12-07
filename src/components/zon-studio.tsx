@@ -80,7 +80,7 @@ export function ZonStudio() {
           <p className="text-[11px] font-bold tracking-[0.35em] text-[#f4ee2a]">CECILIA // PLAYER</p>
           <h1 className="mt-1 text-4xl text-white sm:text-5xl">1.zon 세팅</h1>
           <p className="mt-2 max-w-xl text-sm text-[#d6d6d6]">
-            캐릭터 레벨, 승급, 돌파, W-엔진, 디스크를 고르면 사설서버 플레이어 파일로 만듭니다.
+            캐릭터 레벨, 승급, 돌파, 잠재력 각성, W-엔진, 디스크를 고르면 사설서버 플레이어 파일로 만듭니다.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

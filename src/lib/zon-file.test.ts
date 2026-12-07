@@ -120,6 +120,15 @@ test("real 1.zon keeps every avatar and accepts one equipped kit", () => {
   assert.match(avatar, /Feathered Fate \[4\]/)
   const undressed = built.text.split(".weapons_undressed")[1]?.split(".equipment_undressed")[0] ?? ""
   assert.doesNotMatch(undressed, /Lost Pearl of the Ocean's Heart/)
+  const fufu = zonKit()
+  fufu.awakeLevel = "6"
+  fufu.awakeEnabled = true
+  const awakened = buildPlayerZon(source, { "1391": fufu })
+  assert.deepEqual(awakened.errors, [])
+  assert.match(awakened.text, /Ju Fufu[\s\S]*?\.awake = \.\{ \.level = 6, \.enabled = true \},/)
+  const seciliaAwake = awakened.text.split('Avatar_Female_Size03_Secilia_En')[1]?.slice(0, 800) ?? ""
+  assert.match(seciliaAwake, /\.awake = \.\{ \.level = 0, \.enabled = false \},/)
+
   const open = (built.text.match(/\{/g) ?? []).length
   const close = (built.text.match(/\}/g) ?? []).length
   assert.equal(open, close)

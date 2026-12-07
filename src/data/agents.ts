@@ -4,7 +4,7 @@
  * 전용 캐릭터(exclusiveId)는 가챠베이스 W-Engine 페이지의 "OO Exclusive"와
  * 같은 게임 데이터 필드다. 이름이 비어 있으면 범용 엔진이다.
  * 한국어 이름은 공식 텍스트맵, 아이콘은 public/wengines · public/agents.
- * beta 항목(세실리아 1671, 카프카 1651, 로빈 1661, 선브링어 1601)은 가챠베이스 베타 목록이다.
+ * beta 항목(휴기 1691, 세실리아 1671, 카프카 1651, 로빈 1661, 선브링어 1601)은 가챠베이스 베타 목록이다.
  * 항목을 고치거나 빼려면 이 배열을 직접 수정하면 화면에 바로 반영된다.
  */
 
@@ -24,6 +24,19 @@ export type Agent = {
 }
 
 export const agents: Agent[] = [
+  {
+    id: 1691,
+    name: "휴기",
+    fullName: "휴기 허먼드",
+    en: "Hugie",
+    rank: "S",
+    specialty: "명파",
+    specialtyKey: "Rupture",
+    elements: ["얼음"],
+    weaponId: 14169,
+    image: "/agents/hugie.png",
+    beta: true,
+  },
   {
     id: 1671,
     name: "세실리아",

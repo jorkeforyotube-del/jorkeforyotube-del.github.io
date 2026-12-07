@@ -16,6 +16,8 @@ export type BaseStat = {
 }
 
 export const baseStats: Record<number, BaseStat> = {
+  // 휴기. v3.5.1 가챠베이스 상단. 공격력 880, 방어력 437.
+  1691: { id: 1691, hp: 8250, atk: 880, def: 437, impact: 93, cr: 19.4, cd: 50.0, am: 94, ap: 93, er: 1.2, penPct: 0, hpPct: 0, atkPct: 0 },
   // 세실리아. v3.5.0 가챠베이스 상단. Anomaly Mastery 93, Anomaly Proficiency 92.
   1671: { id: 1671, hp: 8609, atk: 758, def: 594, impact: 83, cr: 19.4, cd: 50.0, am: 93, ap: 92, er: 1.2, penPct: 0, hpPct: 0, atkPct: 0 },
   // 피닉스

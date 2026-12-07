@@ -169,6 +169,29 @@ def main():
     print("disk keys", len(disk_names), "missing text", len(missing_sets))
     print("sample", disk_names.get("336:1"), weapon_names.get(14167), avatar_names.get(1671))
 
+    awaken_path = ASSETS / "TemplateTb" / "AvatarSpecialAwakenTemplateTb.bin"
+    awaken_bytes, awaken_rows = read_fbs_list(awaken_path)
+    awaken = {}
+    for obj, offsets in awaken_rows:
+        avatar_id = fbs_u32(awaken_bytes, obj, offsets, 2)
+        index = fbs_u32(awaken_bytes, obj, offsets, 4)
+        awaken.setdefault(avatar_id, set()).add(index)
+    awake_lines = [
+        "/** 잠재력 각성 단계. scripts/build_zon_catalog.py 로 다시 만듭니다. 없는 캐릭터는 칸이 없습니다. */",
+        "",
+        "export const awakenLevels: Record<number, readonly number[]> = {",
+    ]
+    for avatar_id in agent_ids:
+        levels = awaken.get(avatar_id)
+        if not levels:
+            continue
+        shown = ", ".join(str(level) for level in sorted(levels))
+        awake_lines.append(f"  {avatar_id}: [{shown}],")
+    awake_lines.append("}")
+    awake_lines.append("")
+    (STUDIO / "src/data/awaken.ts").write_text("\n".join(awake_lines), encoding="utf-8")
+    print("awaken", [i for i in agent_ids if i in awaken])
+
 
 if __name__ == "__main__":
     main()

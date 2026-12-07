@@ -26,6 +26,10 @@ export type CharacterKit = {
   level?: string
   /** 1.zon 승급(rank) 1~6. */
   promotion?: string
+  /** 잠재력 각성 단계. 비어 있으면 1.zon의 기존 값을 유지한다. */
+  awakeLevel?: string
+  /** 잠재력 각성 사용. 0단계에서는 false만 된다. */
+  awakeEnabled?: boolean
 }
 
 export function emptyKit(): CharacterKit {

@@ -6,6 +6,7 @@ import { AgentPicker, WeaponPicker } from "@/components/picker"
 import { DiskForm } from "@/components/disk-form"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { awakenLevels } from "@/data/awaken"
 import { agents } from "@/data/agents"
 import { weapons } from "@/data/weapons"
 import { diskSets, diskStats, mainOptions } from "@/lib/disks"
@@ -45,6 +46,7 @@ export function CharacterBoard({
   uid,
   prefix,
   onStatus,
+  onBundle,
   storageKey,
   freshKit = emptyKit,
   showCommands = true,
@@ -54,18 +56,18 @@ export function CharacterBoard({
   uid: string
   prefix: string
   onStatus: (message: string) => void
+  onBundle?: (bundle: { lines: { title: string; command: string }[]; errors: string[] }) => void
   storageKey?: string
   freshKit?: () => CharacterKit
   showCommands?: boolean
   showWeaponMeta?: boolean
   showGrowth?: boolean
 }) {
-  const [characterId, setCharacterId] = useState("1671")
+  const [characterId, setCharacterId] = useState("1691")
   const [kits, setKits] = useState<Record<string, CharacterKit>>({})
   const [ready, setReady] = useState(false)
   const [slot, setSlot] = useState("1")
   const [draft, setDraft] = useState<DiskPiece>(freshPiece("1"))
-  const [dirty, setDirty] = useState(false)
   const [setQuery, setSetQuery] = useState("")
   const [showWeapons, setShowWeapons] = useState(false)
   const [presets, setPresets] = useState<DiskPreset[]>([])
@@ -75,7 +77,7 @@ export function CharacterBoard({
     const loaded = loadKits(storageKey)
     setKits(loaded)
     setPresets(loadPresets())
-    const saved = loaded["1671"]?.pieces["1"]
+    const saved = loaded["1691"]?.pieces["1"]
     if (saved) setDraft({ ...saved, subs: saved.subs.map((sub) => ({ ...sub })) })
     setReady(true)
   }, [])
@@ -98,6 +100,10 @@ export function CharacterBoard({
     [uid, prefix, characterId, kit],
   )
 
+  useEffect(() => {
+    onBundle?.(bundle)
+  }, [bundle, onBundle])
+
   function updateKit(patch: Partial<CharacterKit>) {
     setKits((current) => {
       const prev = current[characterId] ?? freshKit()
@@ -109,22 +115,14 @@ export function CharacterBoard({
     setCharacterId(id)
     setSlot("1")
     setShowWeapons(false)
-    setDirty(false)
     const next = kits[id]?.pieces["1"]
     setDraft(next ? { ...next, subs: next.subs.map((sub) => ({ ...sub })) } : freshPiece("1"))
   }
 
   function openSlot(next: string) {
     setSlot(next)
-    setDirty(false)
     const piece = kit.pieces[next]
     setDraft(piece ? { ...piece, subs: piece.subs.map((sub) => ({ ...sub })) } : freshPiece(next))
-  }
-
-  function applySlot() {
-    updateKit({ pieces: { ...kit.pieces, [slot]: draft } })
-    setDirty(false)
-    onStatus(`${agent?.name ?? "캐릭터"} ${slot}번 슬롯에 디스크를 넣었습니다.`)
   }
 
   function clearSlot() {
@@ -132,7 +130,6 @@ export function CharacterBoard({
     delete pieces[slot]
     updateKit({ pieces })
     setDraft(freshPiece(slot))
-    setDirty(false)
     onStatus(`${slot}번 슬롯을 비웠습니다.`)
   }
 
@@ -158,7 +155,6 @@ export function CharacterBoard({
     setSlot(first)
     const piece = preset.pieces[first]
     setDraft(piece ? { ...piece, subs: piece.subs.map((sub) => ({ ...sub })) } : freshPiece(first))
-    setDirty(false)
     onStatus(`「${preset.name}」을 ${agent?.name ?? "캐릭터"}에게 불러왔습니다.`)
   }
 
@@ -180,7 +176,7 @@ export function CharacterBoard({
       <div>
         <h2 className="text-lg font-medium">캐릭터에게 넣기</h2>
         <p className="mt-1 text-xs leading-relaxed text-[#d6d6d6]">
-          초상을 고르면 그 캐릭터의 돌파, W-엔진, 디스크만 바뀝니다. 디스크는 아래 구성을 만든 뒤 슬롯에 넣어야 반영됩니다.
+          초상을 고르면 그 캐릭터의 돌파, W-엔진, 디스크만 바뀝니다. 디스크를 고치면 그 칸과 명령에 바로 들어갑니다.
         </p>
       </div>
 
@@ -249,6 +245,45 @@ export function CharacterBoard({
             </Button>
           ))}
         </div>
+
+        {showGrowth && agent && awakenLevels[agent.id] ? (
+          <div className="mt-4">
+            <p className="text-[11px] font-bold tracking-wide text-[#f4ee2a]">잠재력 각성</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[0, ...awakenLevels[agent.id]].map((n) => (
+                <Button
+                  key={n}
+                  type="button"
+                  size="sm"
+                  variant={kit.awakeLevel === String(n) ? "default" : "outline"}
+                  onClick={() => {
+                    updateKit({ awakeLevel: String(n), awakeEnabled: n > 0 })
+                    onStatus(`${agent.name} 잠재력 각성을 ${n === 0 ? "껐습니다" : `${n}단계로 켰습니다`}.`)
+                  }}
+                >
+                  {n === 0 ? "끄기" : `${n}단계`}
+                </Button>
+              ))}
+              {Number(kit.awakeLevel) > 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={kit.awakeEnabled ? "default" : "outline"}
+                  onClick={() => {
+                    const enabled = !kit.awakeEnabled
+                    updateKit({ awakeEnabled: enabled })
+                    onStatus(`${agent.name} 잠재력 각성을 ${enabled ? "켰습니다" : "단계는 두고 껐습니다"}.`)
+                  }}
+                >
+                  {kit.awakeEnabled ? "사용 중" : "사용 안 함"}
+                </Button>
+              ) : null}
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#d6d6d6]">
+              이 캐릭터만 잠재력 각성이 있습니다. 고르기 전에는 파일에 들어 있는 값을 그대로 둡니다.
+            </p>
+          </div>
+        ) : null}
 
         <p className="mt-4 text-[11px] font-bold tracking-wide text-[#f4ee2a]">W-엔진</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -377,8 +412,7 @@ export function CharacterBoard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium">{slot}번 슬롯 구성</h3>
           <p className="text-xs text-[#d6d6d6]">
-            {applied ? "이 칸에는 디스크가 들어 있습니다." : "이 칸은 비어 있습니다."}
-            {dirty ? " 바꾼 내용은 아직 넣지 않았습니다." : ""}
+            {applied ? "이 칸의 디스크가 명령에 들어가 있습니다." : "이 칸은 비어 있습니다. 옵션을 고르면 바로 들어갑니다."}
           </p>
         </div>
         <DiskForm
@@ -389,11 +423,10 @@ export function CharacterBoard({
           onSlot={openSlot}
           onPiece={(next) => {
             setDraft(next)
-            setDirty(true)
+            updateKit({ pieces: { ...kit.pieces, [slot]: next } })
           }}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={applySlot}>이 캐릭터 {slot}번에 넣기</Button>
           <Button type="button" variant="outline" disabled={!applied} onClick={clearSlot}>이 칸 비우기</Button>
         </div>
       </div>

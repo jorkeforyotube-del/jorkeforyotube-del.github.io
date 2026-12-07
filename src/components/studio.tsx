@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
@@ -74,7 +74,24 @@ export function Studio() {
   const [talent, setTalent] = useState("0")
   const [amount, setAmount] = useState("10")
   const [queue, setQueue] = useState<QueueItem[]>([])
+  const [typed, setTyped] = useState("")
+  const [characterLines, setCharacterLines] = useState<{ title: string; command: string }[]>([])
+  const [characterErrors, setCharacterErrors] = useState<string[]>([])
   const [status, setStatus] = useState("")
+
+  const onCharacterBundle = useCallback((next: { lines: { title: string; command: string }[]; errors: string[] }) => {
+    setCharacterLines((current) => {
+      if (
+        current.length === next.lines.length &&
+        current.every((line, index) => line.command === next.lines[index]?.command && line.title === next.lines[index]?.title)
+      ) return current
+      return next.lines
+    })
+    setCharacterErrors((current) => {
+      if (current.length === next.errors.length && current.every((error, index) => error === next.errors[index])) return current
+      return next.errors
+    })
+  }, [])
 
   const weapon = weapons.find((item) => String(item.id) === weaponId)
   const agent = agents.find((item) => String(item.id) === characterId)
@@ -94,10 +111,12 @@ export function Studio() {
     }
     if (tab === "character") {
       return {
-        command: "캐릭터 탭에서 넣은 항목만 명령으로 나옵니다.",
-        errors: [],
+        command: characterLines.map((line) => line.command).join("\n"),
+        errors: characterErrors,
         warnings: [],
-        summary: "돌파, W-엔진, 디스크를 캐릭터에게 넣은 뒤 그 목록을 복사합니다.",
+        summary: characterLines.length
+          ? "왼쪽에서 고른 내용이 바로 명령입니다. 복사하거나 목록에 넣으면 됩니다."
+          : "캐릭터를 고르면 명령이 여기 바로 나옵니다. 원하는 명령은 아래 칸에 붙여 넣을 수도 있습니다.",
         kind: "CHARACTER",
       }
     }
@@ -128,6 +147,8 @@ export function Studio() {
     characterId,
     talent,
     amount,
+    characterLines,
+    characterErrors,
   ])
 
   useEffect(() => {
@@ -209,7 +230,7 @@ export function Studio() {
             </div>
 
             {tab === "character" ? (
-              <CharacterBoard uid={uid} prefix={prefix} onStatus={setStatus} />
+              <CharacterBoard uid={uid} prefix={prefix} onStatus={setStatus} onBundle={onCharacterBundle} />
             ) : null}
 
             {tab === "disk" ? (
@@ -408,28 +429,27 @@ export function Studio() {
                 <h2 className="text-lg font-medium">02 / 명령어 미리보기</h2>
                 <Badge variant="secondary">{built.kind}</Badge>
               </div>
-              {tab === "character" ? (
-                <p className="text-sm leading-relaxed text-[#d6d6d6]">
-                  캐릭터에게 넣은 돌파, W-엔진, 디스크 명령은 왼쪽 카드 아래에 모입니다.
-                </p>
-              ) : (
-                <pre className="zzz-code">
-                  {built.command}
-                </pre>
-              )}
+              <pre className="zzz-code">
+                {built.command || "아직 만들 명령이 없습니다."}
+              </pre>
               <div className="mt-2 space-y-1 text-xs text-red-300">
                 {built.errors.map((error) => <p key={error}>{error}</p>)}
                 {built.warnings.map((warning) => <p key={warning} className="text-amber-200">참고: {warning}</p>)}
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button type="button" disabled={tab === "character" || built.errors.length > 0} onClick={() => copy(built.command)}>
+                <Button type="button" disabled={!built.command || built.errors.length > 0} onClick={() => copy(built.command)}>
                   명령어 복사
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={tab === "character" || built.errors.length > 0}
+                  disabled={!built.command || built.errors.length > 0}
                   onClick={() => {
+                    if (tab === "character") {
+                      setQueue((current) => [...current, ...characterLines.map((line) => ({ title: line.title, command: line.command }))])
+                      setStatus(`명령 ${characterLines.length}줄을 목록에 넣었습니다.`)
+                      return
+                    }
                     const title = { character: "캐릭터", disk: "디스크", weapon: "W-엔진", talent: "돌파", random: "랜덤 디스크" }[tab]
                     setQueue((current) => [...current, { title, command: built.command }])
                     setStatus("명령어를 목록에 추가했습니다.")
@@ -445,8 +465,24 @@ export function Studio() {
             <article className="zzz-panel py-5 pr-5 pl-7">
               <h2 className="text-lg font-medium">03 / 일괄 명령어 <span className="text-sm font-normal text-muted-foreground">{queue.length}개</span></h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                여러 캐릭터·장비의 명령어를 모아 복사하거나 TXT로 내려받으세요. 이 페이지를 닫으면 목록은 사라집니다.
+                명령을 붙여 넣고 Enter를 누르면 바로 목록에 들어갑니다. 이 페이지를 닫으면 목록은 사라집니다.
               </p>
+              <textarea
+                value={typed}
+                aria-label="명령 직접 입력"
+                placeholder="ctl -- mod-avatar-meta talents 666 1691 6"
+                className="zzz-code mt-3 min-h-24 w-full resize-y"
+                onChange={(event) => setTyped(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.shiftKey) return
+                  event.preventDefault()
+                  const lines = typed.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+                  if (!lines.length) return
+                  setQueue((current) => [...current, ...lines.map((command) => ({ title: "직접 입력", command }))])
+                  setTyped("")
+                  setStatus(`명령 ${lines.length}줄을 목록에 넣었습니다.`)
+                }}
+              />
               <div className="mt-3 space-y-2">
                 {queue.length === 0 ? (
                   <p className="border border-dashed border-[#f4ee2a] px-3 py-6 text-center text-sm text-[#d6d6d6]">아직 담긴 명령어가 없습니다.</p>
