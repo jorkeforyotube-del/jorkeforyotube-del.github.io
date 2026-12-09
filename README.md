@@ -2,13 +2,13 @@
 
 젠레스 존 제로용 `ctl` 명령어를 고르고 복사하는 로컬 도구입니다. 서버에 접속하거나 명령어를 실행하지 않습니다.
 
-`/zon` 은 같은 캐릭터 화면으로 cecilia `1.zon`을 만듭니다. 기준 파일은 `zig-out/bin/1.zon`을 `public/player/1.zon`에 복사한 것입니다. `1.bin`은 `cecilia print-player`, 고친 zon은 `cecilia pack-player`로 되돌립니다. 손대지 않은 칸과 창고 디스크는 원본을 유지하고, 장착한 W-엔진만 창고에서 빠집니다. 디스크 레벨은 파일에 없고, 부옵션 강화 횟수와 주옵션 종류만 기록됩니다.
+`/zon` 은 같은 캐릭터 화면으로 zigie `1.zon`을 만듭니다. 기준 파일은 `zig-out/bin/1.zon`을 `public/player/1.zon`에 복사한 것입니다. `zig-out/bin`에서 `zigie print-player zigie-storage\players\1.bin --output=1.zon`으로 읽고, 고친 zon은 서버를 끈 뒤 `zigie pack-player 1.zon --output=zigie-storage\players\1.bin`으로 되돌립니다. 손대지 않은 칸과 창고 디스크는 원본을 유지하고, 장착한 W-엔진만 창고에서 빠집니다. 디스크 레벨은 파일에 없고, 부옵션 강화 횟수와 주옵션 종류만 기록됩니다.
 
 ## 쓰는 법
 
-1. `npm install`
-2. `npm run dev`
-3. 브라우저에서 개발 서버 주소를 엽니다. 기본 포트는 3847입니다.
+브라우저에서는 https://jorkeforyotube-del.github.io/ 로 엽니다. 1.zon 세팅은 https://jorkeforyotube-del.github.io/zon/ 입니다.
+
+로컬에서 고칠 때는 `npm install` 다음 `npm run dev`를 실행하고, 기본 포트 3847로 엽니다.
 
 캐릭터 탭에서 초상을 고른 뒤 돌파, W-엔진, 디스크를 그 캐릭터에게만 넣습니다. 디스크는 구성을 만든 다음 「이 캐릭터 N번에 넣기」를 눌러야 슬롯에 들어갑니다. W-엔진 탭은 엔진 명령만 만들고, 카드의 **누구 전용**은 [가챠베이스](https://zzz.gachabase.net/w-engines) Exclusive와 같은 게임 데이터입니다.
 

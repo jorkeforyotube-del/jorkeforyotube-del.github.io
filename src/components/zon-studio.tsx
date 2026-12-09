@@ -69,7 +69,7 @@ export function ZonStudio() {
     link.download = "1.zon"
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
-    setStatus("1.zon 저장을 요청했습니다. 서버의 zig-out/bin/1.zon 과 바꾸면 됩니다.")
+    setStatus("1.zon 저장을 요청했습니다. zig-out/bin에 두고 서버를 끈 뒤 pack-player로 1.bin에 넣으세요.")
   }
 
   return (
@@ -77,7 +77,7 @@ export function ZonStudio() {
       <div className="zzz-hazard" aria-hidden />
       <header className="flex flex-wrap items-end justify-between gap-4 px-[5%] py-8">
         <div>
-          <p className="text-[11px] font-bold tracking-[0.35em] text-[#f4ee2a]">CECILIA // PLAYER</p>
+          <p className="text-[11px] font-bold tracking-[0.35em] text-[#f4ee2a]">ZIGIE // PLAYER</p>
           <h1 className="mt-1 text-4xl text-white sm:text-5xl">1.zon 세팅</h1>
           <p className="mt-2 max-w-xl text-sm text-[#d6d6d6]">
             캐릭터 레벨, 승급, 돌파, 잠재력 각성, W-엔진, 디스크를 고르면 사설서버 플레이어 파일로 만듭니다.
@@ -114,6 +114,8 @@ export function ZonStudio() {
             <p className="mt-3 text-xs leading-relaxed text-[#d6d6d6]">
               디스크 레벨과 W-엔진 레벨은 이 파일에 없습니다. 디스크는 세트, 주옵션, 부옵션 강화 횟수만 들어가고 서버가 기본 수치를 채웁니다. 등급은 S입니다.
             </p>
+            <pre className="mt-3 overflow-x-auto border border-white/15 bg-black/40 p-3 text-[11px] leading-relaxed text-[#d6d6d6]">{`zigie print-player zigie-storage\\players\\1.bin --output=1.zon
+zigie pack-player 1.zon --output=zigie-storage\\players\\1.bin`}</pre>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button type="button" disabled={!source} onClick={download}>1.zon 저장</Button>
               <Button type="button" variant="outline" disabled={!source} onClick={check}>반영 확인</Button>
